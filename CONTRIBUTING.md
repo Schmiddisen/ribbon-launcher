@@ -33,7 +33,7 @@ Everything is in `app/src/main/java/app/ribbon/home`, in plain Java and without 
 | `Epub`, `Covers` | Book details, and covers prepared for 16 greys |
 | `Apps` | Installed, pinned and hidden apps; opens books in KOReader |
 | `Light` | Brightness and warmth |
-| `Buttons`, `res/raw/buttons.lua` | What holding a page button does, and the KOReader patch for it |
+| `Buttons`, `res/raw/buttons.lua` | The page buttons on an upright and a turned screen, what holding them does, and the KOReader patch for both |
 | `LinkActivity` | `ribbon://light` and `ribbon://home`, which that patch opens |
 | `FloatingButtons`, `BackService` | Home and Back over other apps |
 | `Updater` | Looks for releases on GitHub and hands them to Android's installer |

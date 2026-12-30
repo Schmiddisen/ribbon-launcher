@@ -7,8 +7,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
+import android.hardware.display.DisplayManager;
 import android.net.wifi.WifiManager;
 import android.os.BatteryManager;
 import android.os.Bundle;
@@ -79,6 +81,26 @@ public class MainActivity extends Activity {
         startKoreaderAfterBoot();
     }
 
+    /** Upright or upside down, for reading with either hand. */
+    private void followSensor() {
+        setRequestedOrientation(prefs.getBoolean(Buttons.TURN, true) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+    }
+
+    private DisplayManager displays() { return (DisplayManager) getSystemService(DISPLAY_SERVICE); }
+
+    private final DisplayManager.DisplayListener turned = new DisplayManager.DisplayListener() {
+        private int rotation = -1;
+        @Override public void onDisplayAdded(int id) { }
+        @Override public void onDisplayRemoved(int id) { }
+        @Override public void onDisplayChanged(int id) { // also called for other changes, such as the light
+            int now = getWindowManager().getDefaultDisplay().getRotation();
+            if (now == rotation) return;
+            rotation = now;
+            view.fullRefresh();
+            view.invalidate();
+        }
+    };
+
     private void fullscreen() {
         view.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
     }
@@ -107,6 +129,8 @@ public class MainActivity extends Activity {
         p.addAction(Intent.ACTION_PACKAGE_CHANGED);
         p.addDataScheme("package");
         registerReceiver(packages, p);
+        followSensor();
+        displays().registerDisplayListener(turned, ui);
         apps.reload();
         syncButtons();
         refresh();
@@ -119,6 +143,7 @@ public class MainActivity extends Activity {
     @Override protected void onStop() {
         super.onStop();
         started = false;
+        displays().unregisterDisplayListener(turned);
         unregisterReceiver(status);
         unregisterReceiver(packages);
         ui.removeCallbacksAndMessages(null);
@@ -363,22 +388,20 @@ public class MainActivity extends Activity {
         view.invalidate();
     }
 
-    /** The Vision 6's page buttons arrive as D-pad left (next page) and right (previous page). */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        int k = e.getKeyCode(), turn = 0;
-        if (k == KeyEvent.KEYCODE_PAGE_DOWN || k == KeyEvent.KEYCODE_VOLUME_DOWN) turn = 1;
-        if (k == KeyEvent.KEYCODE_PAGE_UP || k == KeyEvent.KEYCODE_VOLUME_UP) turn = -1;
-        if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT) turn = (k == KeyEvent.KEYCODE_DPAD_LEFT) == Apps.onTolino() ? 1 : -1;
+        int k = e.getKeyCode(), turn = Buttons.direction(e, getWindowManager().getDefaultDisplay().getRotation(), prefs);
         if (turn == 0) return super.dispatchKeyEvent(e);
         int action = Buttons.action(prefs, turn > 0 ? Buttons.NEXT : Buttons.PREVIOUS);
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+            ui.removeCallbacks(holdSoon);
             ui.removeCallbacks(holdButton);
             pressed = 0;
             if (action == Buttons.NOTHING) { turn(turn); return true; }
             pressed = k;
             heldAction = action;
-            ui.postDelayed(holdButton, Buttons.HOLD_MS);
+            ui.postDelayed(holdSoon, Buttons.HOLD_MS);
         } else if (e.getAction() == KeyEvent.ACTION_UP && pressed == k) {
+            ui.removeCallbacks(holdSoon);
             ui.removeCallbacks(holdButton);
             pressed = 0;
             turn(turn);
@@ -393,6 +416,9 @@ public class MainActivity extends Activity {
         lightOpen = true;
         view.invalidate();
     };
+
+    /** After a slow redraw the release may still be waiting; it gets its turn before the hold counts. */
+    private final Runnable holdSoon = () -> ui.postDelayed(holdButton, 50);
 
     /** Home and the library read like one book: forward from Home opens page 1, back from page 1 returns. */
     private void turn(int by) {
@@ -428,6 +454,11 @@ public class MainActivity extends Activity {
         void clean() {
             if (!Apps.onTolino() || !prefs.getBoolean("clean", true)) return;
             if (screen != HOME && turns++ % 4 != 0) return;
+            fullRefresh();
+        }
+
+        void fullRefresh() {
+            if (!Apps.onTolino()) return;
             try {
                 View.class.getMethod("postInvalidateDelayed", long.class, int.class, int.class, int.class, int.class, int.class)
                         .invoke(this, 0L, 0, 0, getWidth(), getHeight(), FULL_REFRESH);
@@ -756,6 +787,7 @@ public class MainActivity extends Activity {
             pages = 2;
             if (page == 0) {
                 toggle(R.string.start_koreader, 0, "autostart", false);
+                if (Buttons.hasSensor(MainActivity.this)) toggle(R.string.turn_screen, R.string.turn_screen_info, Buttons.TURN, true);
                 hold(R.string.hold_next, Buttons.NEXT);
                 hold(R.string.hold_previous, Buttons.PREVIOUS);
                 toggle(R.string.floating, R.string.floating_info, "floating", true);
@@ -793,7 +825,10 @@ public class MainActivity extends Activity {
 
         private void toggle(int title, int info, String key, boolean fallback) {
             boolean on = prefs.getBoolean(key, fallback);
-            float y = link(title, info, 0, z -> { prefs.edit().putBoolean(key, !on).apply(); invalidate(); });
+            float y = link(title, info, 0, z -> { prefs.edit().putBoolean(key, !on).apply();
+                if (key.equals(Buttons.TURN)) { followSensor(); syncButtons(); }
+                invalidate();
+            });
             float x = 632 - M - 58, cy = y + 32;
             ink.box(x, cy - 15, 58, 30, 15, on ? Ink.BLACK : Ink.WHITE, Ink.BLACK, 2.5f);
             ink.box(on ? x + 32 : x + 6, cy - 10, 20, 20, 10, on ? Ink.WHITE : Ink.BLACK, 0, 0);

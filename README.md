@@ -13,6 +13,7 @@ It opens with the book you are reading. The bookmark ribbon on each cover shows 
 - **Library:** every book on the reader with its cover. Browse your own folders, or filter by reading, new or finished. Sort by date, title or author. The page buttons turn the pages.
 - **Mark as read:** hold a book, or a folder to mark everything inside. KOReader shows the same status. Folders say how many books will change and can be undone.
 - **Page buttons do more:** hold one for light and warmth, the other to go home, also while reading in KOReader. Swap them or turn them off in the settings.
+- **Turns with the reader:** hold it upside down to read with the other hand. The page buttons change places too, and KOReader does the same.
 - **Light, Wi-Fi and battery** on the home screen, including warmth on supported Tolinos.
 - **A floating Home button** in other apps, with an optional Back button. Tolinos have neither for sideloaded apps.
 - **Apps:** pin up to three to the home screen, hide the ones you never use. The Tolino app stays one tap away.
@@ -47,13 +48,14 @@ time, Android asks you to allow installs from Ribbon.
 
 **Going back:** in Ribbon's settings, tap "Go back to the Tolino home screen", pick the Tolino app
 and "Always". Uninstalling Ribbon does the same. Before you uninstall, set both page buttons to
-"Nothing", which removes Ribbon's patch from KOReader.
+"Nothing" and switch off "Turn the screen with the reader", which removes Ribbon's patch from KOReader.
 
 ## Privacy
 
 Ribbon never changes your books. In KOReader's folder it writes two things: a book's read status when
 you change it, and `patches/2-ribbon-buttons.lua`, a small
-[user patch](https://github.com/koreader/koreader/wiki/User-patches) for the page buttons. When either
+[user patch](https://github.com/koreader/koreader/wiki/User-patches) for the page buttons and for
+turning the screen. When either
 changes, Ribbon closes a KOReader waiting in the background, so it starts again with the new state.
 Ribbon has no accounts, ads or tracking. Its only connection is the update check, which downloads a small file from GitHub.
 You can switch that off in the settings.

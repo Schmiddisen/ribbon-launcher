@@ -85,6 +85,8 @@
     <string name="hold_previous">Zurückblättern-Taste halten</string>
     <string name="hold_info">Geht auch beim Lesen in KOReader. Zum Ändern tippen.</string>
     <string name="nothing">Nichts</string>
+    <string name="turn_screen">Bildschirm mit dem Reader drehen</string>
+    <string name="turn_screen_info">Zum Lesen mit der anderen Hand. Auch in KOReader.</string>
     <plurals name="mark_read">
         <item quantity="one">%d Buch als gelesen markieren</item>
         <item quantity="other">%d Bücher als gelesen markieren</item>

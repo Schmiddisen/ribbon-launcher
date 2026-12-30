@@ -85,6 +85,8 @@
     <string name="hold_previous">Hold the previous page button</string>
     <string name="hold_info">Also works while reading in KOReader. Tap to change.</string>
     <string name="nothing">Nothing</string>
+    <string name="turn_screen">Turn the screen with the reader</string>
+    <string name="turn_screen_info">For reading with either hand. Also in KOReader.</string>
     <plurals name="mark_read">
         <item quantity="one">Mark %d book as read</item>
         <item quantity="other">Mark %d books as read</item>
