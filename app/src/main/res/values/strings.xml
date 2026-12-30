@@ -1,28 +1,77 @@
-<!--
-  ~ Simple Ink Launcher
-  ~ Copyright (C) 2019  Dmitriy Simbiriatin <dmitriy.simbiriatin@gmail.com>
-  ~
-  ~ This program is free software: you can redistribute it and/or modify
-  ~ it under the terms of the GNU General Public License as published by
-  ~ the Free Software Foundation, either version 3 of the License, or
-  ~ (at your option) any later version.
-  ~
-  ~ This program is distributed in the hope that it will be useful,
-  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~ GNU General Public License for more details.
-  ~
-  ~ You should have received a copy of the GNU General Public License
-  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
-  -->
-
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Simple Ink Launcher</string>
-    <string name="app_settings_label">Settings</string>
-    <string name="total_item_count_label">Total items: %1$d</string>
-    <string name="ok_button">OK</string>
-    <string name="wifi_enabled">Wi-Fi enabled</string>
-    <string name="wifi_disabled">Wi-Fi disabled</string>
-    <string name="write_permissions_request_title">Write permissions request</string>
-    <string name="write_permissions_request_message">Write permissions to system settings are required to control brightness level.</string>
+    <string name="app_name">Ribbon</string>
+    <string name="library">Library</string>
+    <string name="apps">Apps</string>
+    <string name="light">Light</string>
+    <string name="settings">Settings</string>
+    <string name="home">Home</string>
+    <string name="continue_reading">Continue reading</string>
+    <string name="opening">Opening…</string>
+    <string name="percent_read">%1$d%% read</string>
+    <string name="time_left">About %1$s left</string>
+    <string name="read_today">%1$s read today</string>
+    <string name="min">%1$d min</string>
+    <string name="hours">%1$d h %2$d min</string>
+    <string name="hours_only">%1$d h</string>
+    <string name="empty_title">Your books will appear here</string>
+    <string name="empty_text">Copy books to the reader over USB, then open one in KOReader.</string>
+    <string name="no_history_title">Pick your next book</string>
+    <string name="no_history_text">Books you open in KOReader show up here with your progress.</string>
+    <string name="open_library">Open library</string>
+    <string name="open_koreader">Open KOReader</string>
+    <string name="all">All</string>
+    <string name="reading">Reading</string>
+    <string name="unread">New</string>
+    <string name="finished">Finished</string>
+    <string name="sort_recent">Recent first</string>
+    <string name="sort_title">By title</string>
+    <string name="sort_author">By author</string>
+    <string name="nothing_here">No books here yet</string>
+    <string name="scanning">Looking for books…</string>
+    <string name="page_of">%1$d of %2$d</string>
+    <string name="brightness">Brightness</string>
+    <string name="warmth">Warmth</string>
+    <string name="done">Done</string>
+    <string name="start_koreader">Open KOReader when the reader starts</string>
+    <string name="floating">Home button inside other apps</string>
+    <string name="floating_info">Not shown in KOReader. Drag it up or down to move it.</string>
+    <string name="back_button">Back button next to it</string>
+    <string name="back_info">Turn on “Ribbon Back button” in the Android accessibility settings.</string>
+    <string name="clean_refresh">Clear ghosting when pages change</string>
+    <string name="make_default">Use Ribbon as the home screen</string>
+    <string name="make_default_info">Choose Ribbon, then “Always”.</string>
+    <string name="is_default">Ribbon is the home screen</string>
+    <string name="undo_default">Go back to the Tolino home screen</string>
+    <string name="undo_default_info">Choose the Tolino app, then “Always”.</string>
+    <string name="android_settings">Android settings</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="pin">Show on home screen</string>
+    <string name="unpin">Remove from home screen</string>
+    <string name="hide">Hide</string>
+    <string name="show_hidden">Show hidden apps</string>
+    <string name="unhide">Show again</string>
+    <string name="cancel">Cancel</string>
+    <string name="cannot_open">This can’t be opened here</string>
+    <string name="no_koreader">KOReader isn’t installed</string>
+    <string name="no_write">The light can’t be changed from here</string>
+    <string name="version">Ribbon %1$s</string>
+    <string name="back_service">Ribbon Back button</string>
+    <string name="back_service_info">Adds a Back button next to Ribbon’s Home button. It does not read the screen.</string>
+    <string name="percent">%1$d%%</string>
+    <string name="updates">Look for updates once a day</string>
+    <string name="updates_info">Asks GitHub when Wi-Fi is already on. Nothing installs by itself.</string>
+    <string name="check_now">Tap to look for an update</string>
+    <string name="checking">Looking for an update…</string>
+    <string name="up_to_date">This is the newest version</string>
+    <string name="install_version">Tap to install version %1$s</string>
+    <string name="loading">Downloading the update…</string>
+    <string name="update_failed">The update didn’t work. Check Wi-Fi, then tap to try again.</string>
+    <string name="confirm_update">Confirm the update, or tap to start again</string>
+    <string name="folders">Folders</string>
+    <plurals name="books">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
 </resources>

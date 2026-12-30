@@ -1,1 +1,5 @@
+// Google's copy of Maven Central comes first because Central throttles shared build machines.
+pluginManagement { repositories { google(); maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }; mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositories { google(); maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }; mavenCentral() } }
+rootProject.name = 'ribbon'
 include ':app'

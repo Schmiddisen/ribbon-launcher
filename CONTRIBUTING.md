@@ -1,0 +1,52 @@
+# Contributing
+
+## Reporting a problem
+
+Please include the reader's model, its firmware version, the KOReader version, and what you did.
+A photo of the screen helps with ghosting and layout problems.
+
+## Building
+
+You need JDK 17 or later and the Android SDK with platform 35.
+
+    ./gradlew testReleaseUnitTest assembleDebug
+
+The APK ends up in `app/build/outputs/apk/debug`. A debug build can't be installed over a released
+one, because it has a different signature. Uninstall the released one first.
+
+To try it without a reader, use an Android 8.1 (API 27) emulator with a 1264 x 1680 screen and
+install KOReader's x86 APK there.
+
+## The code
+
+Everything is in `app/src/main/java/app/ribbon/home`, in plain Java and without libraries.
+
+| File | Purpose |
+| --- | --- |
+| `MainActivity` | The screens: home, library, apps, light, settings. One view draws them all |
+| `Ink` | Drawing: type, icons, covers and the ribbon. All sizes are fractions of the screen width |
+| `Library` | Finds books and reads KOReader's history, progress and statistics |
+| `Folder` | The library as folders |
+| `Lua` | Reads KOReader's data files without running them |
+| `Epub`, `Covers` | Book details, and covers prepared for 16 greys |
+| `Apps` | Installed, pinned and hidden apps; opens books in KOReader |
+| `Light` | Brightness and warmth |
+| `FloatingButtons`, `BackService` | Home and Back over other apps |
+| `Updater` | Looks for releases on GitHub and hands them to Android's installer |
+| `App` | Start-up, and stepping back after repeated crashes |
+
+Texts are in `res/values` (English) and `res/values-de` (German). Please add both.
+
+## Designing for e-ink
+
+- Every redraw is a visible flicker. Draw a page once, and only again if something on it changed.
+- No animations, no scrolling, no feedback that lasts a fraction of a second.
+- Black on white. Thin grey lines and light grey text disappear on the panel.
+- Bitmaps are drawn at the size they were dithered for, never scaled.
+- Give memory back when KOReader is in front: these readers have about 1 GB.
+
+## Why targetSdk is 22
+
+On Android 8.1, apps that target 22 get access to storage, the light and floating buttons when they
+are installed. Newer targets would need several switches in Android's settings, which Tolinos hide.
+Android also refuses the Tolino's own warmth setting to apps with a newer target.

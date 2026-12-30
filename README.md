@@ -1,20 +1,77 @@
-# About
+# Ribbon
 
-The project started as an idea for a simple replacement of the standard InkBook launcher along with its default reader application. This launcher rather tries to be a thin, seamless layer between the device and a reader application of choice (e.g. [KOReader](https://github.com/koreader/koreader), [ALReader](http://alreader.com/), etc.), than a feature-rich swiss army knife (like [RelaunchX](https://f-droid.org/en/packages/com.gacode.relaunchx)).
+A home screen for Tolino e-readers, built around [KOReader](https://github.com/koreader/koreader).
+It opens with the book you are reading. The bookmark ribbon on each cover shows how far you got.
 
-# Key features
-- E-ink friendly design
-- Ability to define default reader application
-- Run reader application automatically during device startup
-- Hide some applications, so they are not visible on the launcher
-- Apply custom icons theme (ADW launcher themes are currently supported)
-- Wi-Fi, backlight toggles available on the launcher toolbar
+| Home | Folders | All books | Light |
+| --- | --- | --- | --- |
+| ![Home screen: current book with progress, more books on a shelf](docs/home.png) | ![Library: folders with covers peeking out, then single books](docs/folders.png) | ![Library: covers in a grid with progress ribbons](docs/library.png) | ![Sliders for brightness and warmth](docs/light.png) |
 
-# Compatibility
-Designed to look nice on InkBook devices but technically compatible with any Android-based reader running **version 4.2+**
+## What it does
 
-# References
-Thanks [Font-Awesome](https://github.com/FortAwesome/Font-Awesome) project for the nice icons used in this application
+- **Continue reading:** your current book with its progress, the time left and the minutes you read today. One tap opens it in KOReader.
+- **Library:** every book on the reader with its cover. Browse your own folders, or filter by reading, new or finished. Sort by date, title or author. The page buttons turn the pages.
+- **Light, Wi-Fi and battery** on the home screen, including warmth on supported Tolinos.
+- **A floating Home button** in other apps, with an optional Back button. Tolinos have neither for sideloaded apps.
+- **Apps:** pin up to three to the home screen, hide the ones you never use. The Tolino app stays one tap away.
+- **Updates** from this repository, installed only when you tap.
+- **Made for e-ink:** no animations, no scrolling, and covers dithered once to the panel's 16 greys. The app is about 130 KB and uses no libraries.
 
-# License
-Licensed under [GPL v3](https://www.gnu.org/licenses/gpl-3.0.txt)
+The interface is in English and German. It follows the reader's language.
+
+## Which readers
+
+| Device | Status |
+| --- | --- |
+| Tolino Vision 6 (Android 8.1, firmware 16.2.1) | Works, including the light |
+| Tolino Shine 4, Epos 3 | Same platform, so it should work. Untested |
+| Other readers with Android 5.1 to 13 | Should work without warmth control and ghost clearing. Untested |
+
+Android 14 and later refuse apps built this way, see [Why targetSdk is 22](CONTRIBUTING.md#why-targetsdk-is-22).
+
+## Install
+
+You need KOReader and a way to install APKs on your reader. On a Tolino that means ADB or the
+hidden debug menu; [this guide](https://gist.github.com/hasezoey/d16ba0f980f00cd2193132afe4714c7c)
+for the Vision 5 describes both. You do this at your own risk.
+
+1. Download `Ribbon.apk` from the [latest release](https://github.com/Schmiddisen/ribbon-launcher/releases/latest) and install it, for example with `adb install Ribbon.apk`.
+2. When Android asks for a home app, choose Ribbon, then "Always".
+3. Open KOReader once and allow it to access your files.
+
+**Updates:** Ribbon looks for a new version once a day when Wi-Fi is already on, and marks the
+settings icon with a dot. Tap the version at the bottom of the settings to install it. The first
+time, Android asks you to allow installs from Ribbon.
+
+**Going back:** in Ribbon's settings, tap "Go back to the Tolino home screen", pick the Tolino app
+and "Always". Uninstalling Ribbon does the same.
+
+## Privacy
+
+Ribbon reads your books and KOReader's progress files, and never changes them. It has no accounts,
+ads or tracking. Its only connection is the update check, which downloads a small file from GitHub.
+You can switch that off in the settings.
+
+## Contributing
+
+Bug reports from real devices help most. [CONTRIBUTING.md](CONTRIBUTING.md) explains the build and
+the code, [docs/RELEASING.md](docs/RELEASING.md) how a release is made.
+
+## Credits
+
+This repository is a fork of [Simple Ink Launcher](https://github.com/dsimbiriatin/simple-ink-launcher)
+by Dmitriy Simbiriatin. Ribbon's code was written new, with ideas from that launcher and its forks by
+[NeverSm1le](https://github.com/NeverSm1le/simple-ink-launcher-2),
+[Confuxd](https://github.com/Confuxd/simple-ink-launcher) and
+[davide125](https://github.com/davide125/simple-ink-launcher), and from
+[InkNest](https://github.com/2techy/inknest). The light and refresh values for Tolino hardware come from
+KOReader's [android-luajit-launcher](https://github.com/koreader/android-luajit-launcher).
+
+The screenshots show public domain books from [Standard Ebooks](https://standardebooks.org).
+
+Ribbon is not affiliated with tolino or KOReader.
+
+## License
+
+[GPL-3.0](COPYING). The bundled fonts Literata and Figtree are under the SIL Open Font License; their
+license texts are in [app/src/main/assets/fonts](app/src/main/assets/fonts).
