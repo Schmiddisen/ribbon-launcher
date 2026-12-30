@@ -74,4 +74,31 @@
         <item quantity="one">%d book</item>
         <item quantity="other">%d books</item>
     </plurals>
+    <string name="open">Open</string>
+    <string name="mark_read">Mark as read</string>
+    <string name="mark_unread">Mark as not read</string>
+    <string name="read_of">%1$d of %2$d read</string>
+    <string name="undo">Undo</string>
+    <string name="saving">Saving…</string>
+    <string name="cannot_save">Some changes couldn’t be saved</string>
+    <string name="hold_next">Hold the next page button</string>
+    <string name="hold_previous">Hold the previous page button</string>
+    <string name="hold_info">Also works while reading in KOReader. Tap to change.</string>
+    <string name="nothing">Nothing</string>
+    <plurals name="mark_read">
+        <item quantity="one">Mark %d book as read</item>
+        <item quantity="other">Mark %d books as read</item>
+    </plurals>
+    <plurals name="mark_unread">
+        <item quantity="one">Mark %d book as not read</item>
+        <item quantity="other">Mark %d books as not read</item>
+    </plurals>
+    <plurals name="marked_read">
+        <item quantity="one">%d book marked as read</item>
+        <item quantity="other">%d books marked as read</item>
+    </plurals>
+    <plurals name="marked_unread">
+        <item quantity="one">%d book marked as not read</item>
+        <item quantity="other">%d books marked as not read</item>
+    </plurals>
 </resources>

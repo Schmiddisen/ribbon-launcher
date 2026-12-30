@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Finds the books on the reader and reads KOReader's progress for them. Never writes to either. */
+/** Finds the books on the reader and KOReader's progress for them. Only {@link Sidecar} ever writes there. */
 final class Library {
     static final Set<String> TYPES = new HashSet<>(Arrays.asList("epub", "pdf", "mobi", "azw", "azw3", "fb2", "cbz", "cbr", "djvu"));
 
@@ -42,6 +42,7 @@ final class Library {
     private final Context context;
     private final File root = Environment.getExternalStorageDirectory();
     private final File ko = new File(root, "koreader");
+    private final Sidecar sidecar = new Sidecar(root, ko);
     /** path -> {modified, size, title, author}; saves opening every EPUB again. */
     private final Map<String, String[]> details = new HashMap<>();
     private boolean detailsLoaded, detailsChanged;
@@ -67,6 +68,29 @@ final class Library {
         if (detailsChanged) saveDetails();
         statistics(out);
         return out;
+    }
+
+    /** Returns what changed; shorter than the list if some books could not be saved. */
+    List<Sidecar.Change> mark(List<Book> books, boolean read) {
+        List<Sidecar.Change> out = new ArrayList<>();
+        for (Book b : books) {
+            try {
+                out.add(sidecar.mark(b.path, read));
+            } catch (IOException | IllegalArgumentException | StackOverflowError ignored) { }
+        }
+        return out;
+    }
+
+    boolean undo(List<Sidecar.Change> changes) {
+        boolean ok = true;
+        for (Sidecar.Change c : changes) {
+            try {
+                sidecar.undo(c);
+            } catch (IOException | IllegalArgumentException | StackOverflowError e) {
+                ok = false;
+            }
+        }
+        return ok;
     }
 
     private void walk(File dir, int depth, List<Book> out) {
@@ -111,22 +135,15 @@ final class Library {
     }
 
     private void progress(Book b) {
-        int dot = b.path.lastIndexOf('.');
-        String name = b.path.substring(0, dot) + ".sdr/metadata." + b.path.substring(dot + 1) + ".lua";
-        File best = null;
-        String real = real(b.path);
-        for (File f : new File[]{new File(name), new File(ko, "docsettings" + name),
-                new File(ko, "docsettings" + real.substring(0, real.lastIndexOf('.')) + ".sdr/metadata." + b.path.substring(dot + 1) + ".lua")}) {
-            if (f.isFile() && (best == null || f.lastModified() > best.lastModified())) best = f;
-        }
-        if (best == null) return;
+        File f = sidecar.find(b.path);
+        if (f == null) return;
         try {
-            Map<Object, Object> m = Lua.table(text(best));
+            Map<Object, Object> m = Lua.table(Sidecar.read(f, StandardCharsets.UTF_8));
             b.progress = Lua.num(m, "percent_finished", 0);
             b.pages = (int) Lua.num(m, "doc_pages", 0);
             b.md5 = Lua.str(m, "partial_md5_checksum");
             String status = Lua.str(Lua.sub(m, "summary"), "status");
-            b.state = "complete".equals(status) || b.progress >= 0.995 ? Book.FINISHED : Book.READING;
+            b.state = "complete".equals(status) ? Book.FINISHED : Book.READING;
             Map<?, ?> props = Lua.sub(m, "doc_props");
             String[] d = details.get(b.path);
             if (d != null && d[1].isEmpty()) {
@@ -142,7 +159,7 @@ final class Library {
     private Map<String, Long> history() {
         Map<String, Long> out = new HashMap<>();
         try {
-            for (Object o : Lua.table(text(new File(ko, "history.lua"))).values()) {
+            for (Object o : Lua.table(Sidecar.read(new File(ko, "history.lua"), StandardCharsets.UTF_8)).values()) {
                 if (!(o instanceof Map)) continue;
                 String f = Lua.str((Map<?, ?>) o, "file");
                 if (f != null) out.put(real(f), (long) Lua.num((Map<?, ?>) o, "time", 0));
@@ -202,13 +219,6 @@ final class Library {
             byte[] b = new byte[1 << 16];
             for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
         }
-    }
-
-    private static String text(File f) throws IOException {
-        if (f.length() > 4 << 20) throw new IOException("too large");
-        byte[] b = new byte[(int) f.length()];
-        try (DataInputStream in = new DataInputStream(new FileInputStream(f))) { in.readFully(b); }
-        return new String(b, StandardCharsets.UTF_8);
     }
 
     private void loadDetails() {

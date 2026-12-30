@@ -3,10 +3,13 @@ package app.ribbon.home;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Reads the plain data tables KOReader saves ("return { ... }"). It never runs any Lua. */
+/** Reads and edits the plain data tables KOReader saves ("return { ... }"). It never runs any Lua. */
 final class Lua {
     private final String s;
     private int i;
+    /** Where the outermost table starts, and where the value of {@link #wanted} lies in it. */
+    private int inside = -1, from = -1, to;
+    private String wanted;
 
     private Lua(String s) { this.s = s; }
 
@@ -19,6 +22,35 @@ final class Lua {
         Object v = p.value(0);
         if (!(v instanceof Map)) throw new IllegalArgumentException("not a table");
         return (Map<Object, Object>) v;
+    }
+
+    /** Replaces one entry of the outermost table, or adds it. Everything else stays exactly as it was. */
+    static String put(String source, String key, Map<?, ?> value) {
+        Lua p = new Lua(source);
+        p.wanted = key;
+        p.space();
+        if (p.s.startsWith("return", p.i)) p.i += 6;
+        p.value(0);
+        String v = write(value, "    ");
+        if (p.from >= 0) return source.substring(0, p.from) + v + source.substring(p.to);
+        return source.substring(0, p.inside) + "\n    [" + quote(key) + "] = " + v + "," + source.substring(p.inside);
+    }
+
+    /** A new file with these entries. */
+    static String fresh(Map<?, ?> entries) { return "return " + write(entries, "") + "\n"; }
+
+    private static String write(Object v, String indent) {
+        if (v instanceof String) return quote((String) v);
+        if (!(v instanceof Map)) return String.valueOf(v);
+        StringBuilder b = new StringBuilder("{");
+        for (Map.Entry<?, ?> e : ((Map<?, ?>) v).entrySet()) {
+            b.append('\n').append(indent).append("    [").append(write(e.getKey(), "")).append("] = ").append(write(e.getValue(), indent + "    ")).append(',');
+        }
+        return b.append(b.length() > 1 ? "\n" + indent : "").append('}').toString();
+    }
+
+    private static String quote(String s) {
+        return '"' + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\0", "\\000") + '"';
     }
 
     private Object value(int depth) {
@@ -51,6 +83,7 @@ final class Lua {
     private Map<Object, Object> map(int depth) {
         Map<Object, Object> out = new LinkedHashMap<>();
         i++;
+        if (depth == 0) inside = i;
         long index = 1;
         while (true) {
             space();
@@ -69,7 +102,10 @@ final class Lua {
                 space();
                 if (peek() == '=') { i++; key = word; } else i = from;
             }
+            space();
+            int start = i;
             Object v = value(depth + 1);
+            if (depth == 0 && wanted != null && wanted.equals(key)) { from = start; to = i; }
             if (key == null) key = index++;
             if (v != null) out.put(key, v);
             space();

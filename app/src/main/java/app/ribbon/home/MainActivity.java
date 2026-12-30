@@ -9,7 +9,6 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.net.wifi.WifiManager;
 import android.os.BatteryManager;
 import android.os.Bundle;
@@ -19,9 +18,7 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.widget.Toast;
 import java.text.Collator;
 import java.util.ArrayDeque;
@@ -54,7 +51,11 @@ public class MainActivity extends Activity {
 
     private int screen = HOME, page, filter, sort, battery = 100;
     private boolean charging, lightOpen, showHidden, started, scanning;
-    private Apps.Entry menu;
+    /** The page button that is down and may still become a hold, and what the hold would do. */
+    private int pressed, heldAction;
+    /** What the sheet at the bottom is about: an Apps.Entry, Book, Folder, Marked or SAVING. */
+    private Object menu;
+    private static final Object SAVING = new Object();
     private Object opening;
     /** The open folder in the library, or null for the top one. */
     private String folder;
@@ -107,6 +108,7 @@ public class MainActivity extends Activity {
         p.addDataScheme("package");
         registerReceiver(packages, p);
         apps.reload();
+        syncButtons();
         refresh();
         ui.postDelayed(updater::daily, 8000);
         ui.postDelayed(this::refresh, 4000); // KOReader saves its progress a moment after you leave it
@@ -120,7 +122,9 @@ public class MainActivity extends Activity {
         unregisterReceiver(status);
         unregisterReceiver(packages);
         ui.removeCallbacksAndMessages(null);
+        pressed = 0;
         scanning = false;
+        if (menu == SAVING) menu = null;
     }
 
     @Override public void onTrimMemory(int level) {
@@ -167,6 +171,10 @@ public class MainActivity extends Activity {
     private void refresh() {
         if (scanning || !started) return;
         scanning = true;
+        scan();
+    }
+
+    private void scan() {
         worker.execute(() -> {
             Library.Snapshot s = library.scan();
             String signature = s.signature();
@@ -179,6 +187,64 @@ public class MainActivity extends Activity {
             });
         });
     }
+
+    /** What was just marked, kept until its sheet closes so it can be undone. */
+    private static final class Marked {
+        final List<Sidecar.Change> changes;
+        final boolean read;
+        Marked(List<Sidecar.Change> changes, boolean read) { this.changes = changes; this.read = read; }
+    }
+
+    private void mark(List<Book> books, boolean read, boolean offerUndo) {
+        menu = SAVING;
+        worker.execute(() -> {
+            // A paused KOReader would later write its own older status over ours.
+            apps.stopKoreader();
+            List<Sidecar.Change> done = library.mark(books, read);
+            ui.post(() -> {
+                boolean failed = done.size() < books.size();
+                if (failed) say(R.string.cannot_save);
+                menu = offerUndo && !done.isEmpty() ? new Marked(done, read) : null;
+                view.invalidate();
+            });
+        });
+        scan();
+    }
+
+    private void undo(Marked m) {
+        menu = SAVING;
+        worker.execute(() -> {
+            apps.stopKoreader();
+            boolean ok = library.undo(m.changes);
+            ui.post(() -> {
+                if (!ok) say(R.string.cannot_save);
+                menu = null;
+                view.invalidate();
+            });
+        });
+        scan();
+    }
+
+    /**
+     * Teaches KOReader the same button holds. It reads them when it starts, so one that waits in the
+     * background is ended once it has had time to save. Remembered in case you leave before that.
+     */
+    private void syncButtons() {
+        worker.execute(() -> {
+            if (Buttons.sync(this, prefs)) prefs.edit().putBoolean("restart_koreader", true).apply();
+            if (prefs.getBoolean("restart_koreader", false)) ui.post(() -> {
+                ui.removeCallbacks(restartKoreader);
+                if (started) ui.postDelayed(restartKoreader, 4000);
+            });
+        });
+    }
+
+    private final Runnable restartKoreader = () -> worker.execute(() -> {
+        apps.stopKoreader();
+        prefs.edit().remove("restart_koreader").apply();
+    });
+
+    private String count(int plural, int n) { return getResources().getQuantityString(plural, n, n); }
 
     private void go(int to) {
         boolean changed = to != screen || page != 0 || lightOpen || menu != null;
@@ -304,13 +370,33 @@ public class MainActivity extends Activity {
         if (k == KeyEvent.KEYCODE_PAGE_UP || k == KeyEvent.KEYCODE_VOLUME_UP) turn = -1;
         if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT) turn = (k == KeyEvent.KEYCODE_DPAD_LEFT) == Apps.onTolino() ? 1 : -1;
         if (turn == 0) return super.dispatchKeyEvent(e);
-        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) turn(turn);
+        int action = Buttons.action(prefs, turn > 0 ? Buttons.NEXT : Buttons.PREVIOUS);
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+            ui.removeCallbacks(holdButton);
+            pressed = 0;
+            if (action == Buttons.NOTHING) { turn(turn); return true; }
+            pressed = k;
+            heldAction = action;
+            ui.postDelayed(holdButton, Buttons.HOLD_MS);
+        } else if (e.getAction() == KeyEvent.ACTION_UP && pressed == k) {
+            ui.removeCallbacks(holdButton);
+            pressed = 0;
+            turn(turn);
+        }
         return true;
     }
 
+    private final Runnable holdButton = () -> {
+        pressed = 0;
+        if (heldAction == Buttons.HOME) { go(HOME); return; }
+        menu = null;
+        lightOpen = true;
+        view.invalidate();
+    };
+
     /** Home and the library read like one book: forward from Home opens page 1, back from page 1 returns. */
     private void turn(int by) {
-        if (lightOpen || menu != null) return;
+        if (lightOpen || menu != null) { view.close(); return; }
         if (screen == HOME) { if (by > 0) go(LIBRARY); return; }
         if (page + by < 0) { if (screen == LIBRARY && !folderUp()) go(HOME); return; }
         if (page + by >= view.pages) return;
@@ -325,31 +411,15 @@ public class MainActivity extends Activity {
         return m == 0 || h >= 10 ? getString(R.string.hours_only, (int) h) : getString(R.string.hours, (int) h, (int) m);
     }
 
-    private interface Action { void run(float x); }
-
-    private interface Setter { boolean to(int value); }
-
-    private static final class Zone {
-        final float x, y, w, h;
-        final Action tap, hold;
-        Zone(float x, float y, float w, float h, Action tap, Action hold) { this.x = x; this.y = y; this.w = w; this.h = h; this.tap = tap; this.hold = hold; }
-    }
-
     /** One flat view: a page is drawn once and then stays still, which is what e-ink is good at. */
     @SuppressLint("ViewConstructor")
-    private final class Screen extends View {
+    private final class Screen extends Page {
         /** GC16 waveform (4) with the "don't merge" flag, as in KOReader's driver for these panels. */
         private static final int FULL_REFRESH = 0x80000004;
-        /** Margin and content width, in {@link Ink} units. */
-        private static final float M = 36, W = 632 - 2 * M;
-        private final List<Zone> zones = new ArrayList<>();
-        private float H, downX, downY;
-        private boolean held, down;
         private int turns;
         int pages = 1;
-        private final Runnable hold = () -> { held = true; hit(downX, downY, true); };
 
-        Screen(Context c) { super(c); setBackgroundColor(Ink.WHITE); }
+        Screen(Context c) { super(c, MainActivity.this.ink, light); setBackgroundColor(Ink.WHITE); }
 
         /**
          * Asks the e-ink panel for one full refresh, which removes ghosts of the last page.
@@ -364,20 +434,23 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
 
-        private void zone(float x, float y, float w, float h, Action tap) { zones.add(new Zone(x, y, w, h, tap, null)); }
-
-        @Override protected void onDraw(Canvas c) {
-            zones.clear();
-            H = getHeight() / ink.u;
-            ink.begin(c);
+        @Override void paint() {
             pages = 1;
             if (screen == HOME) home();
             else if (screen == LIBRARY) library();
             else if (screen == APPS) apps();
             else settings();
             if (lightOpen) lightPanel();
-            if (menu != null) appMenu();
+            if (menu instanceof Apps.Entry) appMenu((Apps.Entry) menu);
+            else if (menu instanceof Book) bookMenu((Book) menu);
+            else if (menu instanceof Folder) folderMenu((Folder) menu);
+            else if (menu instanceof Marked) markedMenu((Marked) menu);
+            else if (menu == SAVING) { sheet(84); sheetTitle(getString(R.string.saving), null, 84); }
         }
+
+        @Override void turn(int by) { MainActivity.this.turn(by); }
+
+        @Override void close() { menu = null; lightOpen = false; invalidate(); }
 
         // ---------- Home
 
@@ -424,7 +497,7 @@ public class MainActivity extends Activity {
             zone(r - 114, 20, 48, 64, z -> { w.setWifiEnabled(!w.isWifiEnabled()); });
             ink.icon("settings", r - 138, 52, 25, Ink.BLACK);
             if (updater.available()) ink.box(r - 129, 34, 12, 12, 6, Ink.BLACK, Ink.WHITE, 2);
-            zone(r - 164, 20, 50, 64, z -> go(SETTINGS));
+            zone(r - 164, 20, 50, 64, z -> { go(SETTINGS); if (updater.available()) page = 1; });
         }
 
         private WifiManager wifi() { return (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE); }
@@ -443,13 +516,14 @@ public class MainActivity extends Activity {
             ty += 2;
             for (String l : ink.wrap(b.author, w, 2)) { if (!l.isEmpty()) ink.text(l, x, ty, Ink.TEXT2); ty += 26; }
 
+            zone(M, y, W, h, z -> open(b), z -> { menu = b; invalidate(); });
             float by = y + h - 58, line = by - 22;
             ink.font(Ink.REGULAR, 18);
             if (data.minutesToday > 0) { ink.text(ink.fit(getString(R.string.read_today, duration(data.minutesToday)), w), x, line, Ink.TEXT2); line -= 26; }
             if (data.secondsLeft > 60) { ink.text(ink.fit(getString(R.string.time_left, duration(data.secondsLeft / 60)), w), x, line, Ink.TEXT2); line -= 26; }
             ink.font(Ink.BOLD, 20).text(getString(R.string.percent_read, b.percent()), x, line, Ink.BLACK);
             button(R.string.continue_reading, x, by, w, opening == b, z -> open(b));
-            zone(M, y, s[0], s[1], z -> open(b));
+            
         }
 
         private void button(int label, float x, float y, float w, boolean busy, Action a) {
@@ -474,7 +548,7 @@ public class MainActivity extends Activity {
                     float x = M + i * (w + gap);
                     ink.cover(b, art, covers.loading(), x, line - s[1], w, h);
                     if (opening == b) veil(x, line - s[1], s[0], s[1]);
-                    zone(x, line - h, w, h + 10, z -> open(b));
+                    zone(x, line - h, w, h + 10, z -> open(b), z -> { menu = b; invalidate(); });
                 }
             }
             if (data != null && !data.books.isEmpty()) ink.rect(M - 10, line, W + 20, 5, Ink.BLACK);
@@ -504,7 +578,7 @@ public class MainActivity extends Activity {
             if (e == null) ink.icon(icon, cx, y + 40, 34, Ink.BLACK);
             else ink.bitmap(apps.icon(e, ink.px(42)), cx - 21, y + 19);
             ink.font(Ink.BOLD, 15).text(ink.fit(label, w - 8), cx, y + 84, Ink.BLACK, .5f);
-            zones.add(new Zone(w * i, y, w, 112, a, e == null ? null : z -> { menu = e; invalidate(); }));
+            zone(w * i, y, w, 112, a, e == null ? null : z -> { menu = e; invalidate(); });
         }
 
         // ---------- Library
@@ -557,7 +631,7 @@ public class MainActivity extends Activity {
                 if (items.get(page * per + i) instanceof Folder) {
                     Folder f = (Folder) items.get(page * per + i);
                     folderTile(f, bx, by, w, h);
-                    zone(bx - gap / 2, by, w + gap, rowH, z -> openFolder(f.path));
+                    zone(bx - gap / 2, by, w + gap, rowH, z -> openFolder(f.path), z -> { menu = f; invalidate(); });
                     continue;
                 }
                 Book b = (Book) items.get(page * per + i);
@@ -568,7 +642,7 @@ public class MainActivity extends Activity {
                 ink.font(Ink.BOLD, 15.5f).text(ink.fit(b.title, w), bx, by + h + 21, Ink.BLACK);
                 String sub = b.state == Book.READING ? getString(R.string.percent, b.percent()) : b.author;
                 ink.font(Ink.REGULAR, 14.5f).text(ink.fit(sub, w), bx, by + h + 40, Ink.TEXT2);
-                zone(bx - gap / 2, by, w + gap, rowH, z -> open(b));
+                zone(bx - gap / 2, by, w + gap, rowH, z -> open(b), z -> { menu = b; invalidate(); });
             }
             pager();
         }
@@ -589,7 +663,7 @@ public class MainActivity extends Activity {
             }
             ink.font(Ink.BOLD, 15.5f).text(ink.fit(f.name(), w), x, y + h + 21, Ink.BLACK);
             int n = f.all.size();
-            ink.font(Ink.REGULAR, 14.5f).text(getResources().getQuantityString(R.plurals.books, n, n), x, y + h + 40, Ink.TEXT2);
+            ink.font(Ink.REGULAR, 14.5f).text(count(R.plurals.books, n), x, y + h + 40, Ink.TEXT2);
         }
 
         private void pager() {
@@ -614,7 +688,7 @@ public class MainActivity extends Activity {
                 float x = M + i % 4 * cell, y = top + i / 4 * rowH;
                 ink.bitmap(apps.icon(e, ink.px(72)), x + (cell - 72) / 2, y + 8);
                 ink.font(Ink.BOLD, 16).text(ink.fit(opening == e ? getString(R.string.opening) : e.label, cell - 10), x + cell / 2, y + 108, Ink.BLACK, .5f);
-                zones.add(new Zone(x, y, cell, rowH, z -> open(e), z -> { menu = e; invalidate(); }));
+                zone(x, y, cell, rowH, z -> open(e), z -> { menu = e; invalidate(); });
             }
             if (!showHidden && !apps.visible(true).isEmpty()) {
                 ink.font(Ink.REGULAR, 17).text(getString(R.string.show_hidden), M, H - 88, Ink.TEXT2);
@@ -623,57 +697,53 @@ public class MainActivity extends Activity {
             pager();
         }
 
-        private void appMenu() {
-            Apps.Entry e = menu;
+        // ---------- Menus
+
+        private void sheetTitle(String title, String sub, float h) {
+            float y = H - h;
+            ink.font(Ink.TITLE, 26).text(ink.fit(title, W), M, y + 48, Ink.BLACK);
+            if (sub != null && !sub.isEmpty()) ink.font(Ink.REGULAR, 18).text(ink.fit(sub, W), M, y + 74, Ink.TEXT2);
+        }
+
+        private void appMenu(Apps.Entry e) {
             boolean pinned = apps.pinned().contains(e), hidden = apps.visible(true).contains(e);
             sheet(266);
             float y = H - 266;
-            ink.font(Ink.TITLE, 26).text(ink.fit(e.label, W), M, y + 48, Ink.BLACK);
+            sheetTitle(e.label, null, 266);
             row(getString(pinned ? R.string.unpin : R.string.pin), y + 74, z -> { apps.setPinned(e, !pinned); menu = null; });
             row(getString(hidden ? R.string.unhide : R.string.hide), y + 134, z -> { apps.setHidden(e, !hidden); if (apps.visible(true).isEmpty()) showHidden = false; menu = null; });
             row(getString(R.string.cancel), y + 194, z -> menu = null);
         }
 
-        private void row(String s, float y, Action a) {
-            ink.rect(M, y, W, 1.5f, Ink.GREY);
-            ink.font(Ink.BOLD, 20).text(s, M, y + 38, Ink.BLACK);
-            zone(0, y, 632, 60, z -> { a.run(z); invalidate(); });
-        }
-
-        /** A panel at the bottom; touching the page above it closes it. */
-        private void sheet(float h) {
-            zones.clear();
-            zone(0, 0, 632, H, z -> { menu = null; lightOpen = false; invalidate(); });
-            ink.rect(0, H - h, 632, h, Ink.WHITE);
-            ink.rect(0, H - h, 632, 4, Ink.BLACK);
-            zone(0, H - h, 632, h, z -> { });
-        }
-
-        // ---------- Light
-
-        private void lightPanel() {
-            boolean warm = light.hasWarmth();
-            float h = warm ? 300 : 206, y = H - h;
+        private void bookMenu(Book b) {
+            boolean read = b.state == Book.FINISHED;
+            float h = 292, y = H - h;
             sheet(h);
-            int b = light.brightness();
-            slider(R.string.brightness, y + 26, b, 100, b <= 10 ? 1 : 5, light::setBrightness);
-            if (warm) slider(R.string.warmth, y + 120, light.warmth(), 10, 1, light::setWarmth);
-            ink.font(Ink.BOLD, 20).text(getString(R.string.done), 632 - M, H - 30, Ink.BLACK, 1);
-            zone(632 - 160, H - 66, 160, 66, z -> { lightOpen = false; invalidate(); });
+            sheetTitle(b.title, b.author, h);
+            row(getString(R.string.open), y + 100, z -> { menu = null; open(b); });
+            row(getString(read ? R.string.mark_unread : R.string.mark_read), y + 160, z -> mark(Collections.singletonList(b), !read, false));
+            row(getString(R.string.cancel), y + 220, z -> menu = null);
         }
 
-        private void slider(int name, float y, int value, int max, int step, Setter set) {
-            ink.font(Ink.BOLD, 19).text(getString(name), M, y + 18, Ink.BLACK);
-            ink.text("" + value, 632 - M, y + 18, Ink.BLACK, 1);
-            float x = M + 56, w = W - 112, cy = y + 54;
-            ink.icon("minus", M + 14, cy, 30, Ink.BLACK);
-            ink.icon("plus", 632 - M - 14, cy, 30, Ink.BLACK);
-            ink.box(x, cy - 13, w, 26, 13, Ink.WHITE, Ink.BLACK, 2.5f);
-            if (value > 0) ink.box(x, cy - 13, Math.max(26, w * value / max), 26, 13, Ink.BLACK, 0, 0);
-            Action to = v -> { if (!set.to(Math.max(0, Math.min(max, Math.round(v))))) say(R.string.no_write); invalidate(0, ink.px(y), getWidth(), ink.px(y + 90)); };
-            zone(0, cy - 34, x - 6, 68, z -> to.run(value - step));
-            zone(x + w + 6, cy - 34, 632 - x - w, 68, z -> to.run(value + (value < 10 && max > 10 ? 1 : step)));
-            zone(x - 6, cy - 34, w + 12, 68, z -> to.run((z - x) / w * max));
+        /** One tap can change many books here, so each choice says how many. */
+        private void folderMenu(Folder f) {
+            List<Book> read = new ArrayList<>(), unread = new ArrayList<>();
+            for (Book b : f.all) (b.state == Book.FINISHED ? read : unread).add(b);
+            float h = 292 + (read.isEmpty() || unread.isEmpty() ? 0 : 60), y = H - h + 100;
+            sheet(h);
+            sheetTitle(f.name(), getString(R.string.read_of, read.size(), f.all.size()), h);
+            row(getString(R.string.open), y, z -> { menu = null; openFolder(f.path); });
+            if (!unread.isEmpty()) row(count(R.plurals.mark_read, unread.size()), y += 60, z -> mark(unread, true, true));
+            if (!read.isEmpty()) row(count(R.plurals.mark_unread, read.size()), y += 60, z -> mark(read, false, true));
+            row(getString(R.string.cancel), y + 60, z -> menu = null);
+        }
+
+        private void markedMenu(Marked m) {
+            float h = 206, y = H - h;
+            sheet(h);
+            sheetTitle(count(m.read ? R.plurals.marked_read : R.plurals.marked_unread, m.changes.size()), null, h);
+            row(getString(R.string.undo), y + 74, z -> undo(m));
+            row(getString(R.string.done), y + 134, z -> menu = null);
         }
 
         // ---------- Settings
@@ -683,15 +753,32 @@ public class MainActivity extends Activity {
         private void settings() {
             header(getString(R.string.settings));
             sy = 118;
-            toggle(R.string.start_koreader, 0, "autostart", false);
-            toggle(R.string.floating, R.string.floating_info, "floating", true);
-            link(R.string.back_button, R.string.back_info, BackService.running != null ? R.string.on : R.string.off, z -> systemScreen(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-            if (Apps.onTolino()) toggle(R.string.clean_refresh, 0, "clean", true);
-            if (isDefaultHome()) link(R.string.undo_default, R.string.undo_default_info, 0, z -> chooseHome());
-            else link(R.string.make_default, R.string.make_default_info, 0, z -> chooseHome());
-            link(R.string.android_settings, 0, 0, z -> systemScreen(Settings.ACTION_SETTINGS));
-            toggle(R.string.updates, R.string.updates_info, "updates", true);
-            update();
+            pages = 2;
+            if (page == 0) {
+                toggle(R.string.start_koreader, 0, "autostart", false);
+                hold(R.string.hold_next, Buttons.NEXT);
+                hold(R.string.hold_previous, Buttons.PREVIOUS);
+                toggle(R.string.floating, R.string.floating_info, "floating", true);
+                link(R.string.back_button, R.string.back_info, BackService.running != null ? R.string.on : R.string.off, z -> systemScreen(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                if (Apps.onTolino()) toggle(R.string.clean_refresh, 0, "clean", true);
+            } else {
+                if (isDefaultHome()) link(R.string.undo_default, R.string.undo_default_info, 0, z -> chooseHome());
+                else link(R.string.make_default, R.string.make_default_info, 0, z -> chooseHome());
+                link(R.string.android_settings, 0, 0, z -> systemScreen(Settings.ACTION_SETTINGS));
+                toggle(R.string.updates, R.string.updates_info, "updates", true);
+                update();
+            }
+            pager();
+        }
+
+        private void hold(int title, String button) {
+            int[] names = {R.string.nothing, R.string.light, R.string.home};
+            int now = Buttons.action(prefs, button);
+            link(title, R.string.hold_info, names[now], z -> {
+                prefs.edit().putInt(button, (now + 1) % names.length).apply();
+                syncButtons();
+                invalidate();
+            });
         }
 
         private void update() {
@@ -724,58 +811,6 @@ public class MainActivity extends Activity {
             ink.rect(M, sy, W, 1.5f, Ink.GREY);
             zone(0, y, 632, sy - y, a);
             return y;
-        }
-
-        // ---------- Touch
-
-        private boolean hit(float x, float y, boolean hold) {
-            for (int i = zones.size() - 1; i >= 0; i--) {
-                Zone z = zones.get(i);
-                if (x < z.x || x >= z.x + z.w || y < z.y || y >= z.y + z.h) continue;
-                if (hold && z.hold == null) return false;
-                (hold ? z.hold : z.tap).run(x);
-                return true;
-            }
-            return false;
-        }
-
-        private boolean holdable(float x, float y) {
-            for (int i = zones.size() - 1; i >= 0; i--) {
-                Zone z = zones.get(i);
-                if (x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h) return z.hold != null;
-            }
-            return false;
-        }
-
-        @SuppressLint("ClickableViewAccessibility")
-        @Override public boolean onTouchEvent(MotionEvent e) {
-            float x = e.getX() / ink.u, y = e.getY() / ink.u;
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    downX = x;
-                    downY = y;
-                    held = false;
-                    down = true;
-                    if (holdable(x, y)) ui.postDelayed(hold, ViewConfiguration.getLongPressTimeout());
-                    break;
-                case MotionEvent.ACTION_MOVE:
-                    if (Math.hypot(x - downX, y - downY) > 14) ui.removeCallbacks(hold);
-                    break;
-                case MotionEvent.ACTION_UP:
-                    ui.removeCallbacks(hold);
-                    if (!down || held) break;
-                    down = false;
-                    float dx = x - downX, dy = y - downY;
-                    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5f) turn(dx < 0 ? 1 : -1);
-                    else if (Math.hypot(dx, dy) <= 24) hit(downX, downY, false);
-                    break;
-                case MotionEvent.ACTION_CANCEL:
-                    down = false;
-                    ui.removeCallbacks(hold);
-                    break;
-                default:
-            }
-            return true;
         }
     }
 }

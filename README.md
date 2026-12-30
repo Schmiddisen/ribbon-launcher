@@ -11,11 +11,13 @@ It opens with the book you are reading. The bookmark ribbon on each cover shows 
 
 - **Continue reading:** your current book with its progress, the time left and the minutes you read today. One tap opens it in KOReader.
 - **Library:** every book on the reader with its cover. Browse your own folders, or filter by reading, new or finished. Sort by date, title or author. The page buttons turn the pages.
+- **Mark as read:** hold a book, or a folder to mark everything inside. KOReader shows the same status. Folders say how many books will change and can be undone.
+- **Page buttons do more:** hold one for light and warmth, the other to go home, also while reading in KOReader. Swap them or turn them off in the settings.
 - **Light, Wi-Fi and battery** on the home screen, including warmth on supported Tolinos.
 - **A floating Home button** in other apps, with an optional Back button. Tolinos have neither for sideloaded apps.
 - **Apps:** pin up to three to the home screen, hide the ones you never use. The Tolino app stays one tap away.
 - **Updates** from this repository, installed only when you tap.
-- **Made for e-ink:** no animations, no scrolling, and covers dithered once to the panel's 16 greys. The app is about 130 KB and uses no libraries.
+- **Made for e-ink:** no animations, no scrolling, and covers dithered once to the panel's 16 greys. The app is about 145 KB and uses no libraries.
 
 The interface is in English and German. It follows the reader's language.
 
@@ -40,16 +42,20 @@ for the Vision 5 describes both. You do this at your own risk.
 3. Open KOReader once and allow it to access your files.
 
 **Updates:** Ribbon looks for a new version once a day when Wi-Fi is already on, and marks the
-settings icon with a dot. Tap the version at the bottom of the settings to install it. The first
+settings icon with a dot. Tap the version on the last page of the settings to install it. The first
 time, Android asks you to allow installs from Ribbon.
 
 **Going back:** in Ribbon's settings, tap "Go back to the Tolino home screen", pick the Tolino app
-and "Always". Uninstalling Ribbon does the same.
+and "Always". Uninstalling Ribbon does the same. Before you uninstall, set both page buttons to
+"Nothing", which removes Ribbon's patch from KOReader.
 
 ## Privacy
 
-Ribbon reads your books and KOReader's progress files, and never changes them. It has no accounts,
-ads or tracking. Its only connection is the update check, which downloads a small file from GitHub.
+Ribbon never changes your books. In KOReader's folder it writes two things: a book's read status when
+you change it, and `patches/2-ribbon-buttons.lua`, a small
+[user patch](https://github.com/koreader/koreader/wiki/User-patches) for the page buttons. When either
+changes, Ribbon closes a KOReader waiting in the background, so it starts again with the new state.
+Ribbon has no accounts, ads or tracking. Its only connection is the update check, which downloads a small file from GitHub.
 You can switch that off in the settings.
 
 ## Contributing

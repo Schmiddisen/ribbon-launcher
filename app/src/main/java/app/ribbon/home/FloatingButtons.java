@@ -3,7 +3,6 @@ package app.ribbon.home;
 import android.accessibilityservice.AccessibilityService;
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.PixelFormat;
@@ -53,8 +52,7 @@ final class FloatingButtons {
     private void press(boolean back) {
         BackService s = BackService.running;
         if (back && s != null) s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
-        else c.startActivity(new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        else c.startActivity(LinkActivity.home(c));
     }
 
     @SuppressLint("ViewConstructor")

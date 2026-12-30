@@ -24,18 +24,28 @@ Everything is in `app/src/main/java/app/ribbon/home`, in plain Java and without 
 | File | Purpose |
 | --- | --- |
 | `MainActivity` | The screens: home, library, apps, light, settings. One view draws them all |
+| `Page` | Base of every screen: tap and hold areas, the sheet at the bottom, the light panel |
 | `Ink` | Drawing: type, icons, covers and the ribbon. All sizes are fractions of the screen width |
 | `Library` | Finds books and reads KOReader's history, progress and statistics |
+| `Sidecar` | KOReader's metadata file of one book: finds it and sets the read status |
 | `Folder` | The library as folders |
-| `Lua` | Reads KOReader's data files without running them |
+| `Lua` | Reads and edits KOReader's data files without running them |
 | `Epub`, `Covers` | Book details, and covers prepared for 16 greys |
 | `Apps` | Installed, pinned and hidden apps; opens books in KOReader |
 | `Light` | Brightness and warmth |
+| `Buttons`, `res/raw/buttons.lua` | What holding a page button does, and the KOReader patch for it |
+| `LinkActivity` | `ribbon://light` and `ribbon://home`, which that patch opens |
 | `FloatingButtons`, `BackService` | Home and Back over other apps |
 | `Updater` | Looks for releases on GitHub and hands them to Android's installer |
 | `App` | Start-up, and stepping back after repeated crashes |
 
 Texts are in `res/values` (English) and `res/values-de` (German). Please add both.
+
+## Writing to KOReader's files
+
+KOReader keeps the open book's metadata in memory and saves it when it leaves the screen or closes. A
+change made behind its back would be overwritten, so end a waiting KOReader first with
+`Apps.stopKoreader()`. Replace only the entry you mean to change, and let `Sidecar` check the result.
 
 ## Designing for e-ink
 

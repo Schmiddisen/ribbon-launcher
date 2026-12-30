@@ -1,5 +1,6 @@
 package app.ribbon.home;
 
+import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -11,6 +12,7 @@ import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
+import android.os.SystemClock;
 import java.io.File;
 import java.text.Collator;
 import java.util.ArrayList;
@@ -136,6 +138,14 @@ final class Apps {
             icons.put(key, b);
         }
         return b;
+    }
+
+    /** Ends a KOReader that waits in the background; it has saved everything when it left the screen. Not for the main thread. */
+    void stopKoreader() {
+        Entry ko = koreader();
+        if (ko == null) return;
+        ((ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).killBackgroundProcesses(ko.component.getPackageName());
+        SystemClock.sleep(300);
     }
 
     boolean open(Entry e) {

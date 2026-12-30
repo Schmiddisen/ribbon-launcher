@@ -74,4 +74,31 @@
         <item quantity="one">%d Buch</item>
         <item quantity="other">%d Bücher</item>
     </plurals>
+    <string name="open">Öffnen</string>
+    <string name="mark_read">Als gelesen markieren</string>
+    <string name="mark_unread">Als nicht gelesen markieren</string>
+    <string name="read_of">%1$d von %2$d gelesen</string>
+    <string name="undo">Rückgängig</string>
+    <string name="saving">Wird gespeichert…</string>
+    <string name="cannot_save">Einiges ließ sich nicht speichern</string>
+    <string name="hold_next">Vorblättern-Taste halten</string>
+    <string name="hold_previous">Zurückblättern-Taste halten</string>
+    <string name="hold_info">Geht auch beim Lesen in KOReader. Zum Ändern tippen.</string>
+    <string name="nothing">Nichts</string>
+    <plurals name="mark_read">
+        <item quantity="one">%d Buch als gelesen markieren</item>
+        <item quantity="other">%d Bücher als gelesen markieren</item>
+    </plurals>
+    <plurals name="mark_unread">
+        <item quantity="one">%d Buch als nicht gelesen markieren</item>
+        <item quantity="other">%d Bücher als nicht gelesen markieren</item>
+    </plurals>
+    <plurals name="marked_read">
+        <item quantity="one">%d Buch als gelesen markiert</item>
+        <item quantity="other">%d Bücher als gelesen markiert</item>
+    </plurals>
+    <plurals name="marked_unread">
+        <item quantity="one">%d Buch als nicht gelesen markiert</item>
+        <item quantity="other">%d Bücher als nicht gelesen markiert</item>
+    </plurals>
 </resources>
