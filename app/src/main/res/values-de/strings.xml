@@ -62,6 +62,11 @@
     <string name="percent">%1$d %%</string>
     <string name="updates">Täglich nach Updates suchen</string>
     <string name="updates_info">Fragt bei GitHub nach, wenn WLAN schon an ist. Nichts wird von selbst installiert.</string>
+    <string name="courier">Neue Artikel von selbst holen</string>
+    <string name="courier_info">Holt sie von deinem Server oder Handy, wenn WLAN an ist.</string>
+    <string name="courier_connected">Verbunden mit %1$s. Neue Artikel kommen sofort an.</string>
+    <string name="courier_waiting">Nicht verbunden. Ribbon versucht es weiter, solange WLAN an ist.</string>
+    <string name="courier_setup">Richte zuerst in KOReaders Cloud-Speicher einen WebDAV-Ordner und die Sync-Ordner ein.</string>
     <string name="check_now">Tippen, um nach einem Update zu suchen</string>
     <string name="checking">Update wird gesucht…</string>
     <string name="up_to_date">Das ist die neueste Version</string>

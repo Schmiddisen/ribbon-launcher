@@ -133,6 +133,8 @@ public class MainActivity extends Activity {
         displays().registerDisplayListener(turned, ui);
         apps.reload();
         syncButtons();
+        Courier.changed = () -> { refresh(); if (screen == SETTINGS) view.invalidate(); };
+        Courier.start(this);
         refresh();
         ui.postDelayed(updater::daily, 8000);
         ui.postDelayed(this::refresh, 4000); // KOReader saves its progress a moment after you leave it
@@ -143,6 +145,7 @@ public class MainActivity extends Activity {
     @Override protected void onStop() {
         super.onStop();
         started = false;
+        Courier.changed = null;
         displays().unregisterDisplayListener(turned);
         unregisterReceiver(status);
         unregisterReceiver(packages);
@@ -797,6 +800,7 @@ public class MainActivity extends Activity {
                 if (isDefaultHome()) link(R.string.undo_default, R.string.undo_default_info, 0, z -> chooseHome());
                 else link(R.string.make_default, R.string.make_default_info, 0, z -> chooseHome());
                 link(R.string.android_settings, 0, 0, z -> systemScreen(Settings.ACTION_SETTINGS));
+                courier();
                 toggle(R.string.updates, R.string.updates_info, "updates", true);
                 update();
             }
@@ -813,6 +817,16 @@ public class MainActivity extends Activity {
             });
         }
 
+        private void courier() {
+            String info = getString(R.string.courier_info);
+            if (prefs.getBoolean(Courier.SETTING, true)) {
+                if (Courier.connected != null) info = getString(R.string.courier_connected, Courier.connected);
+                else if (Courier.account() == null) info = getString(R.string.courier_setup);
+                else info = getString(R.string.courier_waiting);
+            }
+            toggle(R.string.courier, info, Courier.SETTING, true);
+        }
+
         private void update() {
             int[] labels = {R.string.check_now, R.string.checking, R.string.up_to_date, 0, R.string.loading, R.string.update_failed, R.string.confirm_update};
             boolean ready = updater.state == Updater.AVAILABLE;
@@ -823,10 +837,13 @@ public class MainActivity extends Activity {
             zone(0, y, 632, 88, z -> { if (updater.available() || updater.state == Updater.FAILED && updater.newName != null) updater.install(); else updater.check(true); });
         }
 
-        private void toggle(int title, int info, String key, boolean fallback) {
+        private void toggle(int title, int info, String key, boolean fallback) { toggle(title, info == 0 ? null : getString(info), key, fallback); }
+
+        private void toggle(int title, String info, String key, boolean fallback) {
             boolean on = prefs.getBoolean(key, fallback);
             float y = link(title, info, 0, z -> { prefs.edit().putBoolean(key, !on).apply();
                 if (key.equals(Buttons.TURN)) { followSensor(); syncButtons(); }
+                if (key.equals(Courier.SETTING)) Courier.start(MainActivity.this);
                 invalidate();
             });
             float x = 632 - M - 58, cy = y + 32;
@@ -834,13 +851,15 @@ public class MainActivity extends Activity {
             ink.box(on ? x + 32 : x + 6, cy - 10, 20, 20, 10, on ? Ink.WHITE : Ink.BLACK, 0, 0);
         }
 
-        private float link(int title, int info, int value, Action a) {
+        private float link(int title, int info, int value, Action a) { return link(title, info == 0 ? null : getString(info), value, a); }
+
+        private float link(int title, String info, int value, Action a) {
             float y = sy, ty = y + 38;
             ink.font(Ink.BOLD, 20).text(ink.fit(getString(title), W - 80), M, ty, Ink.BLACK);
             if (value != 0) ink.font(Ink.REGULAR, 19).text(getString(value), 632 - M, ty, Ink.TEXT2, 1);
-            if (info != 0) {
+            if (info != null) {
                 ink.font(Ink.REGULAR, 17);
-                for (String l : ink.wrap(getString(info), W - 90, 2)) { ty += 24; ink.text(l, M, ty, Ink.TEXT2); }
+                for (String l : ink.wrap(info, W - 90, 2)) { ty += 24; ink.text(l, M, ty, Ink.TEXT2); }
             }
             sy = ty + 26;
             ink.rect(M, sy, W, 1.5f, Ink.GREY);
