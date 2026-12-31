@@ -270,7 +270,7 @@ public class Courier extends Service {
                             save(name, size);
                             fresh++;
                         }
-                        received.add(name, size, modified);
+                        received.add(name, modified);
                     }
                     if (f.optBoolean("waiting")) sender.done(name);
                 } catch (IOException e) {

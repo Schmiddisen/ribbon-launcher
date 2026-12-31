@@ -1,4 +1,4 @@
-# New articles by themselves
+# New articles, automatically
 
 Ribbon can fetch new books and articles the moment they reach a folder on your server, or directly
 from a phone. While the reader is awake, Ribbon keeps one quiet connection open. The other side
@@ -47,8 +47,8 @@ A wrong signature gets `403`. Every `200` answer proves that the sender knows th
 | `/ribbon/1/done/NAME` | `204`. Ribbon has this file. Sent only for entries that are `waiting` |
 | `/ribbon/1/wait` | Stays open. An empty line at once and then every 50 seconds, `changed` when files were added or changed. The proof covers an empty body |
 
-A file is the same one if name and size match and `modified` isn't newer. A sender that passes files
-on should keep their `modified`.
+Ribbon takes a file it never had, or one whose `modified` is newer than the version it had under that
+name. A sender that passes files on should keep their `modified`.
 
 **Finding a sender:** Ribbon asks the server from KOReader's settings and the gateway of the current
 Wi-Fi, which is the phone when the reader uses its hotspot. A sender can also announce itself with the UDP

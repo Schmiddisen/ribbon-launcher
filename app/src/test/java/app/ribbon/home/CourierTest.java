@@ -24,12 +24,21 @@ public class CourierTest {
         File store = dir.newFile("received"), a = new File(dir.getRoot(), "Ein Artikel – über X.epub");
         Received r = new Received(store);
         assertTrue(r.wants(a, 10, 100));
-        r.add(a.getName(), 10, 100);
+        r.add(a.getName(), 100);
         r = new Received(store); // after a restart
         assertFalse(r.wants(a, 10, 100));
         assertFalse(r.wants(a, 10, 90));
         assertTrue("sent again on purpose", r.wants(a, 10, 101));
-        assertTrue("a new version", r.wants(a, 11, 100));
+    }
+
+    @Test public void onlyNewerVersionsReplaceABook() throws IOException {
+        Received r = new Received(dir.newFile("received"));
+        File day = book("Articles 2026-12-31.epub", 30);
+        r.add(day.getName(), 300);
+        assertFalse("an older version from another sender", r.wants(day, 20, 200));
+        assertTrue(r.wants(day, 40, 400));
+        r.add(day.getName(), 200);
+        assertFalse("the older one must not count as the newest", r.wants(day, 30, 300));
     }
 
     @Test public void booksAlreadyThereAreNotFetched() throws IOException {

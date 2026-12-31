@@ -13,13 +13,13 @@ It opens with the book you are reading. The bookmark ribbon on each cover shows 
 - **Library:** every book on the reader with its cover. Browse your own folders, or filter by reading, new or finished. Sort by date, title or author. The page buttons turn the pages.
 - **Mark as read:** hold a book, or a folder to mark everything inside. KOReader shows the same status. Folders say how many books will change and can be undone.
 - **Page buttons do more:** hold one for light and warmth, the other to go home, also while reading in KOReader. Swap them or turn them off in the settings.
-- **New articles by themselves:** what you save to your own server, or share from a phone, shows up within seconds. No "Sync now". [How to set it up](docs/PUSH.md).
+- **New articles arrive automatically:** what you save to your own server, or share from a phone, shows up within seconds. No "Sync now". [How to set it up](docs/PUSH.md).
 - **Turns with the reader:** hold it upside down to read with the other hand. The page buttons change places too, and KOReader does the same.
 - **Light, Wi-Fi and battery** on the home screen, including warmth on supported Tolinos.
 - **A floating Home button** in other apps, with an optional Back button. Tolinos have neither for sideloaded apps.
 - **Apps:** pin up to three to the home screen, hide the ones you never use. The Tolino app stays one tap away.
 - **Updates** from this repository, installed only when you tap.
-- **Made for e-ink:** no animations, no scrolling, and covers dithered once to the panel's 16 greys. The app is about 145 KB and uses no libraries.
+- **Made for e-ink:** no animations, no scrolling, and covers dithered once to the panel's 16 greys. The app is about 160 KB and uses no libraries.
 
 The interface is in English and German. It follows the reader's language.
 

@@ -62,7 +62,7 @@
     <string name="percent">%1$d%%</string>
     <string name="updates">Look for updates once a day</string>
     <string name="updates_info">Asks GitHub when Wi-Fi is already on. Nothing installs by itself.</string>
-    <string name="courier">Get new articles by itself</string>
+    <string name="courier">Get new articles automatically</string>
     <string name="courier_info">Fetches them from your server or phone when Wi-Fi is on.</string>
     <string name="courier_connected">Connected to %1$s. New articles arrive at once.</string>
     <string name="courier_waiting">Not connected. Ribbon keeps trying while Wi-Fi is on.</string>
