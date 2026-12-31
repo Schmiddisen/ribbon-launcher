@@ -91,32 +91,21 @@ final class Apps {
         Set<String> s = new HashSet<>(hidden());
         if (hide) s.add(e.component.flattenToString()); else s.remove(e.component.flattenToString());
         prefs.edit().putStringSet("hidden", s).apply();
-        if (hide) setPinned(e, false);
     }
 
-    /** Up to three apps on the home screen. Starts with the Tolino app and KOReader. */
-    List<Entry> pinned() {
-        List<Entry> out = new ArrayList<>();
+    /** The name of an app in home.json. */
+    static String action(Entry e) { return "app:" + e.component.getPackageName(); }
+
+    /** The bottom bar as it was chosen up to 1.3, when apps were pinned one by one, or null. */
+    List<String> oldBar() {
         String saved = prefs.getString("pinned", null);
-        if (saved == null) {
-            for (Entry e : all) if (e.stockHome && out.isEmpty()) out.add(e);
-            if (koreader() != null) out.add(koreader());
-            return out;
-        }
-        for (String s : saved.split("\n")) for (Entry e : all) if (e.component.flattenToString().equals(s)) out.add(e);
+        if (saved == null) return null;
+        List<String> out = new ArrayList<>();
+        out.add("library");
+        for (String s : saved.split("\n")) for (Entry e : all) if (e.component.flattenToString().equals(s)) out.add(e.stockHome ? "tolino" : e == koreader() ? "koreader" : action(e));
+        out.add("apps");
+        out.add("light");
         return out;
-    }
-
-    void setPinned(Entry e, boolean pin) {
-        List<Entry> now = pinned();
-        now.remove(e);
-        if (pin) {
-            while (now.size() > 2) now.remove(0);
-            now.add(e);
-        }
-        StringBuilder b = new StringBuilder();
-        for (Entry k : now) b.append(k.component.flattenToString()).append('\n');
-        prefs.edit().putString("pinned", b.toString().trim()).apply();
     }
 
     Bitmap icon(Entry e, int size) {

@@ -124,7 +124,8 @@ final class Ink {
         return s;
     }
 
-    private void ribbon(float x, float y, float w, float h) {
+    /** A hanging bookmark ribbon. */
+    void ribbon(float x, float y, float w, float h) {
         Path p = new Path();
         p.moveTo(x * u, y * u);
         p.lineTo((x + w) * u, y * u);
@@ -137,6 +138,26 @@ final class Ink {
         c.drawPath(p, stroke);
         fill.setColor(BLACK);
         c.drawPath(p, fill);
+    }
+
+    void dot(float x, float y, float radius, int color) {
+        fill.setColor(color);
+        c.drawCircle(x * u, y * u, radius * u, fill);
+    }
+
+    void dashes(float x1, float x2, float y, float w, int color) {
+        for (float x = x1; x < x2; x += 11) line(x, y, Math.min(x + 6, x2), y, w, color);
+    }
+
+    /** The back of a book on a shelf. The title runs down it if there is room. */
+    void spine(String title, float x, float bottom, float w, float h, boolean dark) {
+        box(x, bottom - h, w, h + 4, 0, dark ? BLACK : WHITE, BLACK, 2.5f);
+        if (title == null || w < 20) return;
+        font(BOLD, Math.min(15, w * .5f));
+        c.save();
+        c.rotate(90, (x + w / 2) * u, (bottom - h / 2) * u);
+        text(fit(title, h - 14), x + w / 2, bottom - h / 2 + text.getTextSize() / u * .35f, dark ? WHITE : BLACK, .5f);
+        c.restore();
     }
 
     private void pen(float w, int color) {
@@ -203,6 +224,41 @@ final class Ink {
             case "next": path(9, 5, 16, 12, 9, 19); break;
             case "minus": path(5, 12, 19, 12); break;
             case "plus": path(5, 12, 19, 12); path(12, 5, 12, 19); break;
+            case "up": path(12, 20, 12, 4); path(5, 11, 12, 4, 19, 11); break;
+            case "down": path(12, 4, 12, 20); path(5, 13, 12, 20, 19, 13); break;
+            case "folder": path(3, 6, 10, 6, 12, 9, 21, 9, 21, 20, 3, 20, 3, 6); break;
+            case "hide":
+                r.set(2, 5, 22, 19);
+                c.drawOval(r, stroke);
+                c.drawCircle(12, 12, 2.5f, stroke);
+                path(4, 21, 20, 3);
+                break;
+            case "search":
+                c.drawCircle(10.5f, 10.5f, 6.5f, stroke);
+                path(15.5f, 15.5f, 21, 21);
+                break;
+            case "surprise":
+                path(3, 7, 7, 7, 17, 17, 21, 17);
+                path(3, 17, 7, 17, 10, 14);
+                path(14, 10, 17, 7, 21, 7);
+                path(18.5f, 4.5f, 21, 7, 18.5f, 9.5f);
+                path(18.5f, 14.5f, 21, 17, 18.5f, 19.5f);
+                break;
+            case "articles":
+                path(4, 4, 17, 4, 17, 20, 4, 20, 4, 4);
+                path(17, 9, 20, 9, 20, 20, 17, 20);
+                path(7, 8, 14, 8);
+                path(7, 12, 14, 12);
+                path(7, 16, 11, 16);
+                break;
+            case "night": {
+                Path moon = new Path(), bite = new Path();
+                moon.addCircle(12, 12, 8.5f, Path.Direction.CW);
+                bite.addCircle(16.5f, 8.5f, 7, Path.Direction.CW);
+                moon.op(bite, Path.Op.DIFFERENCE);
+                c.drawPath(moon, stroke);
+                break;
+            }
             default:
         }
         c.restore();

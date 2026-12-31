@@ -13,12 +13,12 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
 
 /** Finds the books on the reader and KOReader's progress for them. Only {@link Sidecar} ever writes there. */
 final class Library {
@@ -28,35 +28,65 @@ final class Library {
     static final class Snapshot {
         final List<Book> books = new ArrayList<>();
         Book current;
-        int minutesToday;
+        Days days = new Days(Days.today());
+        /** The folder for articles, or null. */
+        String articles;
+        /** Passages you marked and words you looked up. Empty while no block shows them. */
+        final List<Quote> marks = new ArrayList<>(), words = new ArrayList<>();
+        /** The text file for the start page, or null, and when it was written. */
+        String note;
+        long noteTime;
         /** Seconds left in the current book at the reader's own pace, 0 if unknown. */
         long secondsLeft;
 
+        /** False if the articles share their folder with every other book. */
+        boolean separate;
+
+        /** A book for the shelf, the yearly count and so on, rather than an article. */
+        boolean isBook(Book b) { return !separate || !isArticle(b); }
+
+        boolean isArticle(Book b) { return articles != null && b.path.startsWith(articles + "/"); }
+
+        /** What this scan looked for. A block switched on since then waits instead of claiming there is nothing. */
+        boolean hasMarks, hasWords, hasNote;
+
         String signature() {
-            StringBuilder b = new StringBuilder().append(minutesToday).append('|').append(secondsLeft / 300).append('|');
+            StringBuilder b = new StringBuilder().append(days).append(hasMarks).append(hasWords).append(hasNote).append(secondsLeft / 300).append('|').append(articles).append('|')
+                    .append(marks.size()).append('|').append(words.size()).append('|').append(note).append(noteTime);
             for (Book k : books) b.append(k.signature()).append('\n');
             return b.toString();
         }
     }
 
+    /** A marked passage, or a word with the sentence it stood in. */
+    static final class Quote {
+        final String text, book, sentence;
+        final long time;
+        Quote(String text, String sentence, String book, long time) { this.text = text; this.sentence = sentence; this.book = book; this.time = time; }
+    }
+
+    private static final int MOST_QUOTES = 2000;
     private final Context context;
     private final File root = Environment.getExternalStorageDirectory();
     private final File ko = new File(root, "koreader");
     private final Sidecar sidecar = new Sidecar(root, ko);
-    /** path -> {modified, size, title, author}; saves opening every EPUB again. */
+    /** path -> {modified and size, title, author, words}; saves opening every EPUB again. */
     private final Map<String, String[]> details = new HashMap<>();
     private boolean detailsLoaded, detailsChanged;
 
     Library(Context c) { context = c; }
 
-    Snapshot scan() {
+    /** Looks only for what this start page shows. */
+    Snapshot scan(Home home) {
         if (!detailsLoaded) loadDetails();
         Snapshot out = new Snapshot();
         walk(root, 0, out.books);
+        out.articles = articles(home.block("articles").text("folder"));
         Map<String, Long> history = history();
+        for (Book b : out.books) out.separate |= !out.isArticle(b);
         for (Book b : out.books) {
-            describe(b);
-            progress(b);
+            describe(b, home.shows("articles") && out.isArticle(b));
+            progress(b, home.shows("highlight") ? out.marks : null);
             Long t = history.get(real(b.path));
             if (t != null) {
                 b.lastRead = t * 1000;
@@ -67,7 +97,37 @@ final class Library {
         if (details.size() > out.books.size() * 2 + 50) details.clear();
         if (detailsChanged) saveDetails();
         statistics(out);
+        out.hasMarks = home.shows("highlight");
+        out.hasWords = home.shows("word");
+        out.hasNote = home.shows("note");
+        if (out.hasWords) words(out);
+        if (out.hasNote) note(out, home.block("note").text("file"));
         return out;
+    }
+
+    /** The chosen folder, the one new articles are delivered to, or a folder with the usual name. */
+    private String articles(String chosen) {
+        if (!chosen.isEmpty()) return folder(chosen);
+        Courier.Account a = Courier.account();
+        if (a != null) return real(a.folder.getPath());
+        for (String n : new String[]{"Articles", "Artikel"}) if (new File(root, n).isDirectory()) return root + "/" + n;
+        return null;
+    }
+
+    /** A folder from home.json: a path inside the main storage, or a full one. */
+    static String folder(String path) {
+        String p = path.startsWith("/") ? path : Environment.getExternalStorageDirectory() + "/" + path;
+        while (p.length() > 1 && p.endsWith("/")) p = p.substring(0, p.length() - 1);
+        return p;
+    }
+
+    private void note(Snapshot out, String name) {
+        File f = new File(root, "ribbon/" + name);
+        try {
+            if (!f.isFile() || f.length() > 20_000) return;
+            out.note = Sidecar.read(f, StandardCharsets.UTF_8).replace("\r", "").trim();
+            out.noteTime = f.lastModified();
+        } catch (IOException ignored) { }
     }
 
     /** Returns what changed; shorter than the list if some books could not be saved. */
@@ -116,11 +176,11 @@ final class Library {
         return n.endsWith(".fb2.zip") || TYPES.contains(n.substring(n.lastIndexOf('.') + 1));
     }
 
-    private void describe(Book b) {
+    private void describe(Book b, boolean article) {
         String[] d = details.get(b.path);
         String stamp = b.modified + ":" + b.size;
         if (d == null || !d[0].equals(stamp)) {
-            d = new String[]{stamp, "", ""};
+            d = new String[]{stamp, "", "", ""};
             if (b.extension().equals("epub")) {
                 try (Epub e = new Epub(new File(b.path))) {
                     if (e.title != null) d[1] = e.title;
@@ -132,9 +192,17 @@ final class Library {
         }
         if (!d[1].isEmpty()) b.title = d[1];
         b.author = d[2];
+        if (article && d[3].isEmpty()) {
+            d[3] = "0";
+            if (b.extension().equals("epub") && b.size < 40 << 20) {
+                try (Epub e = new Epub(new File(b.path))) { d[3] = "" + e.words(); } catch (Exception | OutOfMemoryError ignored) { }
+            }
+            detailsChanged = true;
+        }
+        if (article) b.words = Integer.parseInt(d[3]);
     }
 
-    private void progress(Book b) {
+    private void progress(Book b, List<Quote> marks) {
         File f = sidecar.find(b.path);
         if (f == null) return;
         try {
@@ -143,6 +211,7 @@ final class Library {
             b.pages = (int) Lua.num(m, "doc_pages", 0);
             b.md5 = Lua.str(m, "partial_md5_checksum");
             String status = Lua.str(Lua.sub(m, "summary"), "status");
+            b.marked = Lua.str(Lua.sub(m, "summary"), "modified");
             b.state = "complete".equals(status) ? Book.FINISHED : Book.READING;
             Map<?, ?> props = Lua.sub(m, "doc_props");
             String[] d = details.get(b.path);
@@ -151,8 +220,34 @@ final class Library {
                 if (t != null) b.title = t;
                 if (a != null) b.author = a.replace('\n', ',').replace(",", ", ").trim();
             }
+            if (marks != null) marks(m, b, marks);
         } catch (Exception | StackOverflowError ignored) {
             // KOReader may be writing the file right now; the next visit reads it again.
+        }
+    }
+
+    /** Marked passages: a list since KOReader 2024.07, before that one table for each page. */
+    private static void marks(Map<?, ?> sidecar, Book b, List<Quote> out) {
+        List<Object> all = new ArrayList<>();
+        Map<?, ?> now = Lua.sub(sidecar, "annotations"), old = Lua.sub(sidecar, "highlight");
+        if (now != null) all.addAll(now.values());
+        else if (old != null) for (Object page : old.values()) if (page instanceof Map) all.addAll(((Map<?, ?>) page).values());
+        for (Object o : all) {
+            if (!(o instanceof Map) || out.size() >= MOST_QUOTES) continue;
+            Map<?, ?> m = (Map<?, ?>) o;
+            String text = Lua.str(m, "text");
+            // Without a drawing style it is a bookmark, whose text is only the chapter.
+            if (text == null || text.length() < 12 || Lua.str(m, "drawer") == null) continue;
+            text = text.replaceAll("\\s+", " ");
+            out.add(new Quote(text.length() > 500 ? text.substring(0, 500) : text, null, b.title, time(Lua.str(m, "datetime"))));
+        }
+    }
+
+    private static long time(String date) {
+        try {
+            return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.ROOT).parse(date).getTime();
+        } catch (java.text.ParseException | NullPointerException e) {
+            return 0;
         }
     }
 
@@ -176,37 +271,53 @@ final class Library {
         return p;
     }
 
-    /** Works on a private copy, so KOReader's own database is never locked. */
+    /** Opens a private copy of one of KOReader's databases, so its own is never locked. Null if there is none. */
+    private SQLiteDatabase database(String name) throws IOException {
+        File src = new File(ko, "settings/" + name);
+        if (!src.isFile() || src.length() > 64 << 20) return null;
+        File copy = new File(context.getCacheDir(), name), wal = new File(src + "-wal"), walCopy = new File(copy + "-wal");
+        // Our own marker, because opening the copy changes its date.
+        File marker = new File(copy + ".from");
+        long stamp = Math.max(src.lastModified(), wal.lastModified());
+        if (!copy.isFile() || marker.lastModified() != stamp) {
+            copy(src, copy);
+            if (wal.isFile()) copy(wal, walCopy); else walCopy.delete();
+            new File(copy + "-shm").delete();
+            marker.createNewFile();
+            marker.setLastModified(stamp);
+        }
+        return SQLiteDatabase.openDatabase(copy.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
+    }
+
     private void statistics(Snapshot out) {
-        File src = new File(ko, "settings/statistics.sqlite3");
-        if (!src.isFile() || src.length() > 64 << 20) return;
-        File copy = new File(context.getCacheDir(), "statistics.sqlite3");
-        try {
-            long stamp = Math.max(src.lastModified(), new File(src + "-wal").lastModified());
-            if (copy.lastModified() != stamp) {
-                copy(src, copy);
-                File wal = new File(src + "-wal"), walCopy = new File(copy + "-wal");
-                if (wal.isFile()) copy(wal, walCopy); else walCopy.delete();
-                new File(copy + "-shm").delete();
+        try (SQLiteDatabase db = database("statistics.sqlite3")) {
+            if (db == null) return;
+            TimeZone zone = TimeZone.getDefault();
+            // Quarters of an hour, because time zones and midnight are easier to get right here than in SQL.
+            try (Cursor c = db.rawQuery("SELECT start_time / 900, sum(duration) FROM page_stat_data GROUP BY 1", null)) {
+                while (c.moveToNext()) out.days.add(Days.of(c.getLong(0) * 900_000, zone), c.getInt(1));
             }
-            SQLiteDatabase db = SQLiteDatabase.openDatabase(copy.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
-            try {
-                Calendar c = Calendar.getInstance();
-                c.set(Calendar.HOUR_OF_DAY, 0);
-                c.set(Calendar.MINUTE, 0);
-                c.set(Calendar.SECOND, 0);
-                out.minutesToday = (int) (one(db, "SELECT sum(duration) FROM page_stat_data WHERE start_time >= ?", "" + c.getTimeInMillis() / 1000) / 60);
-                Book b = out.current;
-                if (b != null && b.md5 != null && b.progress > 0) {
-                    long secs = one(db, "SELECT total_read_time FROM book WHERE md5 = ?", b.md5);
-                    long read = one(db, "SELECT total_read_pages FROM book WHERE md5 = ?", b.md5);
-                    long pages = one(db, "SELECT pages FROM book WHERE md5 = ?", b.md5);
-                    if (read >= 5 && pages > 0) out.secondsLeft = (long) (secs / (double) read * pages * (1 - b.progress));
+            Book b = out.current;
+            if (b != null && b.md5 != null && b.progress > 0) {
+                long secs = one(db, "SELECT total_read_time FROM book WHERE md5 = ?", b.md5);
+                long read = one(db, "SELECT total_read_pages FROM book WHERE md5 = ?", b.md5);
+                long pages = one(db, "SELECT pages FROM book WHERE md5 = ?", b.md5);
+                if (read >= 5 && pages > 0) out.secondsLeft = (long) (secs / (double) read * pages * (1 - b.progress));
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** The newest words in KOReader's vocabulary builder. */
+    private void words(Snapshot out) {
+        try (SQLiteDatabase db = database("vocabulary_builder.sqlite3")) {
+            if (db == null) return;
+            try (Cursor c = db.rawQuery("SELECT word, prev_context, next_context, name, create_time FROM vocabulary LEFT JOIN title ON title_id = title.id ORDER BY create_time DESC LIMIT 500", null)) {
+                while (c.moveToNext()) {
+                    String word = c.getString(0), before = c.getString(1), after = c.getString(2);
+                    String sentence = before == null && after == null ? null : ((before == null ? "" : before.trim() + " ") + word + (after == null ? "" : !after.isEmpty() && Character.isLetterOrDigit(after.charAt(0)) ? " " + after : after)).replaceAll("\\s+", " ").trim();
+                    out.words.add(new Quote(word, sentence, c.getString(3), c.getLong(4) * 1000));
                 }
-            } finally {
-                db.close();
             }
-            copy.setLastModified(stamp);
         } catch (Exception ignored) { }
     }
 
@@ -223,16 +334,17 @@ final class Library {
 
     private void loadDetails() {
         detailsLoaded = true;
-        try (DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(new FileInputStream(new File(context.getFilesDir(), "books"))))) {
-            for (int n = in.readInt(); n > 0; n--) details.put(in.readUTF(), new String[]{in.readUTF(), in.readUTF(), in.readUTF()});
+        try (DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(new FileInputStream(new File(context.getFilesDir(), "details"))))) {
+            for (int n = in.readInt(); n > 0; n--) details.put(in.readUTF(), new String[]{in.readUTF(), in.readUTF(), in.readUTF(), in.readUTF()});
         } catch (IOException e) {
             details.clear();
+            new File(context.getFilesDir(), "books").delete(); // the same without the number of words, up to 1.3
         }
     }
 
     private void saveDetails() {
         detailsChanged = false;
-        File tmp = new File(context.getFilesDir(), "books.tmp");
+        File tmp = new File(context.getFilesDir(), "details.tmp");
         try (DataOutputStream o = new DataOutputStream(new java.io.BufferedOutputStream(new FileOutputStream(tmp)))) {
             o.writeInt(details.size());
             for (Map.Entry<String, String[]> e : details.entrySet()) {
@@ -242,6 +354,6 @@ final class Library {
         } catch (IOException e) {
             return;
         }
-        tmp.renameTo(new File(context.getFilesDir(), "books"));
+        tmp.renameTo(new File(context.getFilesDir(), "details"));
     }
 }

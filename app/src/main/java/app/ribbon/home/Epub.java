@@ -59,6 +59,36 @@ final class Epub implements Closeable {
 
     byte[] coverBytes() throws IOException { return cover == null ? null : bytes(zip, zip.getEntry(cover), 24 << 20); }
 
+    /** Roughly how many words the text has. */
+    int words() throws IOException {
+        int n = 0;
+        for (ZipEntry e : java.util.Collections.list(zip.entries())) {
+            String name = e.getName().toLowerCase(java.util.Locale.ROOT);
+            if (name.endsWith(".xhtml") || name.endsWith(".html") || name.endsWith(".htm")) n += words(bytes(zip, e, 8 << 20));
+        }
+        return n;
+    }
+
+    /** Counts what stands between tags, outside of the head, styles and scripts. */
+    static int words(byte[] html) {
+        String s = new String(html, java.nio.charset.StandardCharsets.UTF_8);
+        int n = 0, body = s.indexOf("<body");
+        boolean in = false;
+        for (int i = Math.max(0, body); i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '<') {
+                int end = s.startsWith("<style", i) ? s.indexOf("</style", i) : s.startsWith("<script", i) ? s.indexOf("</script", i) : i;
+                i = s.indexOf('>', Math.max(i, end));
+                if (i < 0) break;
+                in = false;
+            } else if (Character.isLetterOrDigit(c)) {
+                if (!in) n++;
+                in = true;
+            } else if (Character.isWhitespace(c)) in = false;
+        }
+        return n;
+    }
+
     private XmlPullParser open(String name) throws Exception {
         ZipEntry e = zip.getEntry(name);
         if (e == null) throw new IOException("missing " + name);

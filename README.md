@@ -1,15 +1,22 @@
 # Ribbon
 
 A home screen for Tolino e-readers, built around [KOReader](https://github.com/koreader/koreader).
-It opens with the book you are reading. The bookmark ribbon on each cover shows how far you got.
+It opens with a start page you put together yourself: your book, new articles, your shelf, how much you
+read. The bookmark ribbon on each cover shows how far you got.
 
-| Home | Folders | All books | Light |
-| --- | --- | --- | --- |
-| ![Home screen: current book with progress, more books on a shelf](docs/home.png) | ![Library: folders with covers peeking out, then single books](docs/folders.png) | ![Library: covers in a grid with progress ribbons](docs/library.png) | ![Sliders for brightness and warmth](docs/light.png) |
+| Start page | Another one | Its settings |
+| --- | --- | --- |
+| ![Start page: current book, articles, shelf, today's reading goal and a month of reading](docs/home.png) | ![Start page made for looking back: six months of reading, the last seven days, books finished this year](docs/home-log.png) | ![List of blocks with size, order and a switch for each](docs/home-settings.png) |
+
+| Folders | All books | Light |
+| --- | --- | --- |
+| ![Library: folders with covers peeking out, then single books](docs/folders.png) | ![Library: covers in a grid with progress ribbons](docs/library.png) | ![Sliders for brightness and warmth](docs/light.png) |
 
 ## What it does
 
-- **Continue reading:** your current book with its progress, the time left and the minutes you read today. One tap opens it in KOReader.
+- **A start page from blocks:** current book, articles, shelf, daily goal, reading rhythm, highlights, looked-up words, a forgotten book, books this year, folders, buttons, and a note your server can write. Each has a switch, a size and options.
+- **Change it by hand or by file:** hold a block to move or change it, or let a script or an AI agent edit one JSON file. A mistake in the file never breaks the page. [How it works](docs/START-PAGE.md).
+- **Continue reading:** your current book with its progress, the time left and the day you will finish it. One tap opens it in KOReader.
 - **Library:** every book on the reader with its cover. Browse your own folders, or filter by reading, new or finished. Sort by date, title or author. The page buttons turn the pages.
 - **Mark as read:** hold a book, or a folder to mark everything inside. KOReader shows the same status. Folders say how many books will change and can be undone.
 - **Page buttons do more:** hold one for light and warmth, the other to go home, also while reading in KOReader. Swap them or turn them off in the settings.
@@ -17,9 +24,10 @@ It opens with the book you are reading. The bookmark ribbon on each cover shows 
 - **Turns with the reader:** hold it upside down to read with the other hand. The page buttons change places too, and KOReader does the same.
 - **Light, Wi-Fi and battery** on the home screen, including warmth on supported Tolinos.
 - **A floating Home button** in other apps, with an optional Back button. Tolinos have neither for sideloaded apps.
-- **Apps:** pin up to three to the home screen, hide the ones you never use. The Tolino app stays one tap away.
+- **Search** by title or author, with its own keyboard.
+- **Apps:** put them in the bar at the bottom, hide the ones you never use. The Tolino app stays one tap away.
 - **Updates** from this repository, installed only when you tap.
-- **Made for e-ink:** no animations, no scrolling, and covers dithered once to the panel's 16 greys. The app is about 160 KB and uses no libraries.
+- **Made for e-ink:** no animations, no scrolling, and covers dithered once to the panel's 16 greys. The app is about 210 KB and uses no libraries.
 
 The interface is in English and German. It follows the reader's language.
 
@@ -53,7 +61,7 @@ and "Always". Uninstalling Ribbon does the same. Before you uninstall, set both 
 
 ## Privacy
 
-Ribbon never changes your books. In KOReader's folder it writes two things: a book's read status when
+Ribbon never changes your books. It keeps its start page in the folder `ribbon`. In KOReader's folder it writes two things: a book's read status when
 you change it, and `patches/2-ribbon-buttons.lua`, a small
 [user patch](https://github.com/koreader/koreader/wiki/User-patches) for the page buttons and for
 turning the screen. When either
