@@ -36,6 +36,7 @@ Everything is in `app/src/main/java/app/ribbon/home`, in plain Java and without 
 | `Buttons`, `res/raw/buttons.lua` | The page buttons on an upright and a turned screen, what holding them does, and the KOReader patch for both |
 | `LinkActivity` | `ribbon://light` and `ribbon://home`, which that patch opens |
 | `FloatingButtons`, `BackService` | Home and Back over other apps |
+| `Courier`, `Sender`, `Received` | New books from a server or phone: when to connect, the [protocol](docs/PUSH.md), and what arrived before |
 | `Updater` | Looks for releases on GitHub and hands them to Android's installer |
 | `App` | Start-up, and stepping back after repeated crashes |
 

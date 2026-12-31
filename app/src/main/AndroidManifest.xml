@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
+    <!-- Hearing a phone that announces new articles on the same Wi-Fi. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -52,6 +55,8 @@
                 <data android:scheme="ribbon" android:host="home" />
             </intent-filter>
         </activity>
+
+        <service android:name=".Courier" android:exported="false" />
 
         <!-- Optional: only needed for the Back button. -->
         <service
