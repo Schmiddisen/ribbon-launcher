@@ -30,6 +30,8 @@ abstract class Page extends View {
     private final List<Zone> zones = new ArrayList<>();
     /** Height of the page. */
     float H;
+    /** How many pages there are to turn. */
+    int pages = 1;
     private float downX, downY;
     private boolean held, down;
     private final Runnable hold = () -> {
@@ -62,6 +64,43 @@ abstract class Page extends View {
     final void zone(float x, float y, float w, float h, Action tap) { zone(x, y, w, h, tap, null); }
 
     final void zone(float x, float y, float w, float h, Action tap, Action hold) { zones.add(new Zone(x, y, w, h, tap, hold)); }
+
+    final void clear() { zones.clear(); }
+
+    final void back(Action a) { zone(0, 16, 84, 76, a); }
+
+    final void header(String title, Action onBack) {
+        ink.icon("back", M + 13, 53, 28, Ink.BLACK);
+        back(onBack);
+        ink.font(Ink.TITLE, 34).text(ink.fit(title, 380), M + 48, 65, Ink.BLACK);
+    }
+
+    /** The open one of these pages, counted from 0. */
+    int page() { return 0; }
+
+    final void pager() {
+        if (pages < 2) return;
+        float y = H - 34;
+        ink.font(Ink.BOLD, 18).text(getContext().getString(R.string.page_of, page() + 1, pages), 316, y + 6, Ink.BLACK, .5f);
+        if (page() > 0) { ink.icon("prev", 316 - 100, y, 30, Ink.BLACK); zone(130, H - 66, 150, 66, z -> turn(-1)); }
+        if (page() < pages - 1) { ink.icon("next", 316 + 100, y, 30, Ink.BLACK); zone(352, H - 66, 150, 66, z -> turn(1)); }
+    }
+
+    /** Underlined text that can be tapped, ending at x. */
+    final void link(String s, float x, float baseline, Action a) { link(s, x, baseline, 1, a); }
+
+    final void link(String s, float x, float baseline, float align, Action a) {
+        ink.font(Ink.REGULAR, align == 0 ? 16 : 18).text(s, x, baseline, Ink.BLACK, align);
+        float w = ink.width(s), left = x - w * align;
+        ink.line(left, baseline + 6, left + w, baseline + 6, 1.5f, Ink.BLACK);
+        zone(left - 10, baseline - 36, w + 20, 58, a);
+    }
+
+    /** A switch, centred on y. */
+    final void knob(float x, float y, boolean on) {
+        ink.box(x, y - 15, 58, 30, 15, on ? Ink.BLACK : Ink.WHITE, Ink.BLACK, 2.5f);
+        ink.box(on ? x + 32 : x + 6, y - 10, 20, 20, 10, on ? Ink.WHITE : Ink.BLACK, 0, 0);
+    }
 
     /** A panel at the bottom; touching the page above it closes it. */
     final void sheet(float h) {

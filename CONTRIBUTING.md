@@ -23,7 +23,12 @@ Everything is in `app/src/main/java/app/ribbon/home`, in plain Java and without 
 
 | File | Purpose |
 | --- | --- |
-| `MainActivity` | The screens: home, library, apps, light, settings. One view draws them all |
+| `MainActivity` | The screens: start page, library, apps, light, settings. One view draws them all |
+| `Home` | What the start page shows: the blocks, their sizes and options, where they stand, and the [file](docs/START-PAGE.md) |
+| `HomeStore`, `Json`, `Guide` | Reads and writes that file, finds mistakes and their line, undo, and the guide next to it |
+| `StartPage`, `StartSettings` | Draws the start page, and its settings |
+| `Days` | Minutes read on each day: streaks, and the day a book will be done |
+| `Search` | Search with its own keyboard |
 | `Page` | Base of every screen: tap and hold areas, the sheet at the bottom, the light panel |
 | `Ink` | Drawing: type, icons, covers and the ribbon. All sizes are fractions of the screen width |
 | `Library` | Finds books and reads KOReader's history, progress and statistics |
@@ -40,7 +45,19 @@ Everything is in `app/src/main/java/app/ribbon/home`, in plain Java and without 
 | `Updater` | Looks for releases on GitHub and hands them to Android's installer |
 | `App` | Start-up, and stepping back after repeated crashes |
 
-Texts are in `res/values` (English) and `res/values-de` (German). Please add both.
+Texts are in `res/values` (English) and `res/values-de` (German), those of the start page in `start.xml`. Please add both.
+
+## Adding a block
+
+1. Add a line to `Home.KINDS`: the name in the file, the sizes, the options. The settings screen, the
+   checks and the guide for agents follow from it.
+2. Draw it in `StartPage.block`. A small block has 85 units of height, a medium one 190, a large one 400.
+   Say what will appear there while it is empty.
+3. If it needs new data, look for it in `Library.scan`, only while the block is on, and add it to
+   `Snapshot.signature`. Otherwise the page won't be redrawn when it changes.
+
+Never rename or remove a block, an option or a value: files on readers use them. Blocks show text and
+never run anything.
 
 ## Writing to KOReader's files
 

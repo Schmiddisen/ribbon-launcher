@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The start page, its settings, and what is said about mistakes in home.json. -->
+<resources>
+    <string name="start_page">Startseite</string>
+    <string name="start_page_info">Blöcke, Reihenfolge und Größe wählen. Oder einen Block auf der Seite halten.</string>
+    <string name="start_page_of">Seite %1$d von %2$d</string>
+    <string name="nothing_on">Nichts ist eingeschaltet</string>
+    <string name="nothing_on_info">Schalte einen Block ein oder beginne mit einer fertigen Seite.</string>
+    <string name="ok">OK</string>
+    <string name="search">Suche</string>
+    <string name="nothing_found">Kein Buch mit diesen Wörtern</string>
+    <string name="space">Leerzeichen</string>
+    <string name="delete">Löschen</string>
+    <string name="clear">Leeren</string>
+    <string name="surprise">Überraschung</string>
+    <string name="wifi">WLAN</string>
+    <string name="night">Nachtlicht</string>
+    <string name="night_on">Schwaches, warmes Licht. Zum Zurückstellen erneut tippen.</string>
+    <string name="night_off">Das Licht ist wie zuvor</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
+    <string name="size">Größe</string>
+    <string name="width">Breite</string>
+    <string name="options">Optionen</string>
+    <string name="change_block">Diesen Block ändern</string>
+    <string name="wide">Breit</string>
+    <string name="half">Halb</string>
+    <string name="small">klein</string>
+    <string name="medium">mittel</string>
+    <string name="large">groß</string>
+    <string name="width_size">%1$s, %2$s</string>
+    <string name="look">Aussehen</string>
+    <string name="ready_pages">Fertige Seiten</string>
+    <string name="choose">Auswählen</string>
+    <string name="undo_last">Letzte Änderung zurücknehmen</string>
+    <string name="my_page">Meine Seite</string>
+    <string name="my_page_info">Deine gespeicherte Seite mit Aussehen und Leiste</string>
+    <string name="save_page">Als meine Seite speichern</string>
+    <string name="save_page_info">Merkt sich die Startseite, wie sie jetzt ist</string>
+    <string name="save_page_again">Ersetzt deine gespeicherte Seite</string>
+    <string name="show_block">Auf der Startseite zeigen</string>
+    <string name="automatic">Automatisch</string>
+    <string name="no_goal">Kein Ziel</string>
+    <string name="most_items">Hier passen bis zu %1$d hin. Schalte zuerst etwas aus.</string>
+    <string name="not_here">nicht installiert</string>
+    <string name="unit_books">%1$d Bücher</string>
+    <string name="block_reading">Aktuelles Buch</string>
+    <string name="block_books">Bücherregal</string>
+    <string name="block_articles">Artikel</string>
+    <string name="block_today">Tagesziel</string>
+    <string name="block_rhythm">Leserhythmus</string>
+    <string name="block_highlight">Markierte Stelle</string>
+    <string name="block_word">Nachgeschlagen</string>
+    <string name="block_pick">Buchvorschlag</string>
+    <string name="block_year">Bücher dieses Jahr</string>
+    <string name="block_folders">Ordner</string>
+    <string name="block_buttons">Tasten</string>
+    <string name="block_note">Notiz von außen</string>
+    <string name="opt_show">Zeigen</string>
+    <string name="opt_folder">Ordner</string>
+    <string name="opt_first">Zuerst</string>
+    <string name="opt_reading_time">Lesezeit</string>
+    <string name="opt_hide_finished">Gelesene ausblenden</string>
+    <string name="opt_from">Bücher</string>
+    <string name="opt_style">Darstellung</string>
+    <string name="opt_goal_minutes">Ziel für einen Tag</string>
+    <string name="opt_streak">Tage in Folge</string>
+    <string name="opt_best_streak">Längste Serie</string>
+    <string name="opt_change">Wechselt</string>
+    <string name="opt_book">Aus</string>
+    <string name="opt_goal_books">Ziel für das Jahr</string>
+    <string name="opt_folders">Ordner</string>
+    <string name="opt_items">Tasten</string>
+    <string name="opt_file">Textdatei</string>
+    <string name="opt_text">Schriftgröße</string>
+    <string name="opt_clock">Uhr</string>
+    <string name="opt_date">Datum</string>
+    <string name="opt_battery">Akku in Prozent</string>
+    <string name="opt_titles">Titel der Blöcke</string>
+    <string name="opt_bar_names">Namen in der Leiste unten</string>
+    <string name="opt_bar">Leiste unten</string>
+    <string name="val_author">Autor</string>
+    <string name="val_percent">Prozent gelesen</string>
+    <string name="val_time_left">Verbleibende Zeit</string>
+    <string name="val_finish_date">Voraussichtlich fertig</string>
+    <string name="val_today">Heute gelesen</string>
+    <string name="val_newest">Neueste</string>
+    <string name="val_shortest">Kürzeste</string>
+    <string name="val_oldest">Älteste</string>
+    <string name="val_recent">Zuletzt</string>
+    <string name="val_new">Neu</string>
+    <string name="val_folder">Ordner</string>
+    <string name="val_covers">Cover</string>
+    <string name="val_spines">Buchrücken</string>
+    <string name="val_daily">Täglich</string>
+    <string name="val_visit">Jedes Mal</string>
+    <string name="val_all_books">Allen Büchern</string>
+    <string name="val_current_book">Diesem Buch</string>
+    <string name="val_normal">Normal</string>
+    <string name="val_large">Groß</string>
+    <string name="val_digits">Ziffern</string>
+    <string name="val_words">Wörter</string>
+    <string name="ready_overview">Überblick</string>
+    <string name="ready_calm">Ruhig</string>
+    <string name="ready_morning">Morgens</string>
+    <string name="ready_log">Lesetagebuch</string>
+    <string name="ready_rediscover">Wiederentdecken</string>
+    <string name="left">Noch %1$s</string>
+    <string name="go_on">Weiter</string>
+    <string name="done_today">Vermutlich heute fertig</string>
+    <string name="done_by">Fertig bis %1$s</string>
+    <string name="no_books">Keine weiteren Bücher</string>
+    <string name="new_count">%1$d neu</string>
+    <string name="unread_count">%1$d ungelesen</string>
+    <string name="unread_time">%1$d ungelesen, etwa %2$s</string>
+    <string name="no_articles">Keine ungelesenen Artikel. Neue erscheinen hier.</string>
+    <string name="no_articles_folder">Wähle in den Optionen dieses Blocks den Ordner mit deinen Artikeln.</string>
+    <string name="streak">Tag %1$d in Folge</string>
+    <string name="best_streak">Längste Serie: %1$d Tage</string>
+    <string name="of_goal_today">Heute %1$d von %2$d Min.</string>
+    <string name="of_goal">%1$d von %2$d Min.</string>
+    <string name="of_today">von %1$d heute</string>
+    <string name="today_word">heute</string>
+    <string name="no_marks">Stellen, die du in KOReader markierst, erscheinen hier.</string>
+    <string name="quoted">„%1$s“</string>
+    <string name="another">Anderes</string>
+    <string name="no_words">Schalte in KOReader den Vokabeltrainer ein. Nachgeschlagene Wörter erscheinen dann hier.</string>
+    <string name="no_unread">Keine ungelesenen Bücher</string>
+    <string name="of_books_finished">von %1$d Büchern gelesen</string>
+    <string name="goal_books">Ziel %1$d</string>
+    <string name="goal_reached">Ziel erreicht</string>
+    <string name="to_go">Noch %1$d Bücher, %2$s</string>
+    <string name="none_this_year">Bücher, die du beendest, erscheinen hier.</string>
+    <string name="all_folders">Alle Ordner</string>
+    <string name="no_folders">Noch keine Ordner mit Büchern</string>
+    <string name="no_buttons">Wähle die Tasten in den Optionen dieses Blocks.</string>
+    <string name="no_note">Hier erscheint der Text aus ribbon/%1$s.</string>
+    <string name="file_line">home.json, Zeile %1$d: %2$s</string>
+    <string name="file_kept">Deine letzte funktionierende Seite bleibt.</string>
+    <string name="json_comma">am Ende fehlt ein Komma</string>
+    <string name="json_comma_extra">davor steht ein Komma zu viel</string>
+    <string name="json_quote">hier fehlt ein Name in Anführungszeichen</string>
+    <string name="json_colon">nach „%1$s“ fehlt ein Doppelpunkt</string>
+    <string name="json_missing_value">hier fehlt ein Wert</string>
+    <string name="json_word">„%1$s“ braucht Anführungszeichen oder ist falsch geschrieben</string>
+    <string name="json_open_text">bei einem Text fehlt das Anführungszeichen am Ende</string>
+    <string name="json_escape">hier steht ein einzelner Backslash</string>
+    <string name="json_end">die Datei endet zu früh</string>
+    <string name="json_extra">nach dem Ende steht noch etwas</string>
+    <string name="json_twice">„%1$s“ steht doppelt da</string>
+    <string name="json_bad">zu viele Klammern ineinander</string>
+    <string name="want_object">die Datei muss mit { beginnen</string>
+    <string name="want_blocks">„blocks“ muss eine Liste von Blöcken in { } sein</string>
+    <string name="want_settings">„%1$s“ müssen Einstellungen in { } sein</string>
+    <string name="want_switch">„%1$s“ muss true oder false sein</string>
+    <string name="want_number">„%1$s“ muss eine ganze Zahl von 0 bis %2$d sein</string>
+    <string name="want_choice">„%1$s“ muss eines davon sein: %2$s</string>
+    <string name="want_text">„%1$s“ muss ein Text in Anführungszeichen sein</string>
+    <string name="want_file">„%1$s“ muss der Name einer Datei in diesem Ordner sein</string>
+    <string name="want_list">„%1$s“ muss eine Liste von Texten in [ ] sein</string>
+    <string name="want_items">„%1$s“ gehört nicht in „%2$s“. Möglich: %3$s</string>
+    <string name="no_such_block">einen Block „%1$s“ gibt es nicht. Möglich: %2$s</string>
+    <string name="block_twice">der Block „%1$s“ steht doppelt da</string>
+    <string name="no_such_size">„%1$s“ kann so sein: %2$s</string>
+    <plurals name="books_finished">
+        <item quantity="one">Buch gelesen</item>
+        <item quantity="other">Bücher gelesen</item>
+    </plurals>
+    <plurals name="books_in_year">
+        <item quantity="one">%1$d Buch in %2$s</item>
+        <item quantity="other">%1$d Bücher in %2$s</item>
+    </plurals>
+    <plurals name="days_left">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <!-- The clock in words, every five minutes from the full hour. A + means the next hour is named. Full hours have their own list. -->
+    <string-array name="clock_forms" formatted="false">
+        <item></item>
+        <item>fünf nach %s</item>
+        <item>zehn nach %s</item>
+        <item>Viertel nach %s</item>
+        <item>zwanzig nach %s</item>
+        <item>+fünf vor halb %s</item>
+        <item>+halb %s</item>
+        <item>+fünf nach halb %s</item>
+        <item>+zwanzig vor %s</item>
+        <item>+Viertel vor %s</item>
+        <item>+zehn vor %s</item>
+        <item>+fünf vor %s</item>
+    </string-array>
+    <string-array name="clock_hours">
+        <item>zwölf</item>
+        <item>eins</item>
+        <item>zwei</item>
+        <item>drei</item>
+        <item>vier</item>
+        <item>fünf</item>
+        <item>sechs</item>
+        <item>sieben</item>
+        <item>acht</item>
+        <item>neun</item>
+        <item>zehn</item>
+        <item>elf</item>
+    </string-array>
+    <string-array name="clock_full">
+        <item>zwölf Uhr</item>
+        <item>ein Uhr</item>
+        <item>zwei Uhr</item>
+        <item>drei Uhr</item>
+        <item>vier Uhr</item>
+        <item>fünf Uhr</item>
+        <item>sechs Uhr</item>
+        <item>sieben Uhr</item>
+        <item>acht Uhr</item>
+        <item>neun Uhr</item>
+        <item>zehn Uhr</item>
+        <item>elf Uhr</item>
+    </string-array>
+</resources>
