@@ -272,10 +272,11 @@ final class Library {
     }
 
     /** Opens a private copy of one of KOReader's databases, so its own is never locked. Null if there is none. */
-    private SQLiteDatabase database(String name) throws IOException {
-        File src = new File(ko, "settings/" + name);
+    private SQLiteDatabase database(String name) throws IOException { return openCopy(new File(ko, "settings/" + name), new File(context.getCacheDir(), name)); }
+
+    static SQLiteDatabase openCopy(File src, File copy) throws IOException {
         if (!src.isFile() || src.length() > 64 << 20) return null;
-        File copy = new File(context.getCacheDir(), name), wal = new File(src + "-wal"), walCopy = new File(copy + "-wal");
+        File wal = new File(src + "-wal"), walCopy = new File(copy + "-wal");
         // Our own marker, because opening the copy changes its date.
         File marker = new File(copy + ".from");
         long stamp = Math.max(src.lastModified(), wal.lastModified());

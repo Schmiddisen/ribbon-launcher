@@ -20,7 +20,7 @@ read. The bookmark ribbon on each cover shows how far you got.
 - **Library:** every book on the reader with its cover. Browse your own folders, or filter by reading, new or finished. Sort by date, title or author. The page buttons turn the pages.
 - **Mark as read:** hold a book, or a folder to mark everything inside. KOReader shows the same status. Folders say how many books will change and can be undone.
 - **Page buttons do more:** hold one for light and warmth, the other to go home, also while reading in KOReader. Swap them or turn them off in the settings.
-- **New articles arrive automatically:** what you save to your own server, or share from a phone, shows up within seconds. No "Sync now". [How to set it up](docs/PUSH.md).
+- **New articles arrive automatically:** what you save to your own server, or share from a phone, shows up within seconds. No "Sync now". If you like, the same server learns how far you read. [How to set it up](docs/PUSH.md).
 - **Turns with the reader:** hold it upside down to read with the other hand. The page buttons change places too, and KOReader does the same.
 - **Light, Wi-Fi and battery** on the home screen, including warmth on supported Tolinos.
 - **A floating Home button** in other apps, with an optional Back button. Tolinos have neither for sideloaded apps.
@@ -57,20 +57,21 @@ time, Android asks you to allow installs from Ribbon.
 
 **Going back:** in Ribbon's settings, tap "Go back to the Tolino home screen", pick the Tolino app
 and "Always". Uninstalling Ribbon does the same. Before you uninstall, set both page buttons to
-"Nothing" and switch off "Turn the screen with the reader", which removes Ribbon's patch from KOReader.
+"Nothing" and switch off "Turn the screen with the reader" and "Get new articles automatically", which removes Ribbon's patches from KOReader.
 
 ## Privacy
 
-Ribbon never changes your books. It keeps its start page in the folder `ribbon`. In KOReader's folder it writes two things: a book's read status when
-you change it, and `patches/2-ribbon-buttons.lua`, a small
-[user patch](https://github.com/koreader/koreader/wiki/User-patches) for the page buttons and for
-turning the screen. When either
+Ribbon never changes your books. It keeps its start page in the folder `ribbon`. In KOReader's folder it writes a book's read status when
+you change it, and up to two small [user patches](https://github.com/koreader/koreader/wiki/User-patches):
+`patches/2-ribbon-buttons.lua` for the page buttons and for turning the screen, and
+`patches/2-ribbon-progress.lua` if your server asks for reading progress. When one of these
 changes, Ribbon closes a KOReader waiting in the background, so it starts again with the new state.
 Ribbon has no accounts, ads or tracking. It makes two kinds of connection, and you can switch off both in the settings:
 
 - The update check downloads a small file from GitHub.
 - If KOReader's cloud storage has a WebDAV folder with sync folders, Ribbon asks that server and the
-  current Wi-Fi's gateway for new books. It never sends the password. [docs/PUSH.md](docs/PUSH.md) has the details.
+  current Wi-Fi's gateway for new books. It never sends the password. Your own server can ask how far you got in the
+  books it sent; Ribbon reports that only to a server that proved it knows the password. [docs/PUSH.md](docs/PUSH.md) has the details.
 
 ## Contributing
 

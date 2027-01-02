@@ -284,12 +284,12 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Teaches KOReader the same button holds. It reads them when it starts, so one that waits in the
+     * Teaches KOReader the same button holds, and to save chapters if a server asks. It reads both when it starts, so one that waits in the
      * background is ended once it has had time to save. Remembered in case you leave before that.
      */
     private void syncButtons() {
         worker.execute(() -> {
-            if (Buttons.sync(this, prefs)) prefs.edit().putBoolean("restart_koreader", true).apply();
+            if (Buttons.sync(this, prefs) | Progress.sync(this, prefs)) prefs.edit().putBoolean("restart_koreader", true).apply();
             if (prefs.getBoolean("restart_koreader", false)) ui.post(() -> {
                 ui.removeCallbacks(restartKoreader);
                 if (started) ui.postDelayed(restartKoreader, 4000);
@@ -821,7 +821,7 @@ public class MainActivity extends Activity {
             boolean on = prefs.getBoolean(key, fallback);
             float y = link(title, info, 0, z -> { prefs.edit().putBoolean(key, !on).apply();
                 if (key.equals(Buttons.TURN)) { followSensor(); syncButtons(); }
-                if (key.equals(Courier.SETTING)) Courier.start(MainActivity.this);
+                if (key.equals(Courier.SETTING)) { Courier.start(MainActivity.this); syncButtons(); }
                 invalidate();
             });
             knob(632 - M - 58, y + 32, on);
