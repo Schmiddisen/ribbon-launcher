@@ -15,6 +15,8 @@
 
     <!-- Hearing a phone that announces new articles on the same Wi-Fi. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Reporting reading progress just after the screen went off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:name=".App"

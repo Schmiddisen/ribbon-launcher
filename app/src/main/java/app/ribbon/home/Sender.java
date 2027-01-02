@@ -58,6 +58,24 @@ final class Sender {
         }
     }
 
+    /** Only for a sender whose list asked for it, because the list proves who it is. */
+    void progress(String json) throws IOException {
+        byte[] body = json.getBytes(StandardCharsets.UTF_8);
+        String nonce = nonce(), path = BASE + "progress";
+        HttpURLConnection h = open("progress", nonce, 15_000);
+        try {
+            h.setRequestMethod("POST");
+            h.setDoOutput(true);
+            h.setFixedLengthStreamingMode(body.length);
+            h.setRequestProperty("Content-Type", "application/json");
+            h.setRequestProperty("X-Ribbon-Auth", sign(key, "POST\n" + path + "\n" + nonce + "\n" + hex(sha256().digest(body))));
+            try (OutputStream out = h.getOutputStream()) { out.write(body); }
+            if (h.getResponseCode() != 204) throw new IOException("HTTP " + h.getResponseCode());
+        } finally {
+            h.disconnect();
+        }
+    }
+
     /** The held connection. Reading a line from it blocks until there is news or a sign of life. */
     HttpURLConnection waiting() throws IOException {
         String nonce = nonce();

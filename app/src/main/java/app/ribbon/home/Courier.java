@@ -54,6 +54,9 @@ public class Courier extends Service {
     private final Map<String, Link> links = new HashMap<>();
     private Received received;
     private Account account;
+    private Progress progress;
+    /** The sender that asked for progress, or null. */
+    private volatile Sender reader;
     private boolean active;
     private int network;
     private DatagramSocket ear;
@@ -111,7 +114,10 @@ public class Courier extends Service {
 
     private final BroadcastReceiver state = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) rest(); else look();
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
+                if (active && reader != null) goodnight(progress, reader);
+                rest();
+            } else look();
         }
     };
 
@@ -127,14 +133,34 @@ public class Courier extends Service {
         rest();
         active = true;
         account = now;
+        progress = new Progress(this, now.folder);
         network = gateway;
         link(now.host, SERVER_PAUSE);
         if (gateway != 0) link((gateway & 255) + "." + (gateway >> 8 & 255) + "." + (gateway >> 16 & 255) + "." + (gateway >>> 24), GATEWAY_PAUSE);
         listen();
     }
 
+    /** KOReader saves when the screen goes off. Stays up for 15 seconds more to report that. */
+    private void goodnight(Progress p, Sender to) {
+        PowerManager.WakeLock lock = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ribbon:progress");
+        lock.setReferenceCounted(false);
+        lock.acquire(30_000);
+        new Thread(() -> {
+            try {
+                for (int i = 0; i < 5; i++) {
+                    Thread.sleep(3_000);
+                    p.report(to); // does nothing until KOReader has saved
+                }
+            } catch (InterruptedException | IOException | JSONException | RuntimeException ignored) { // sent at the next wake-up instead
+            } finally {
+                lock.release();
+            }
+        }, "courier-goodnight").start();
+    }
+
     private void rest() {
         active = false;
+        reader = null;
         for (Link l : links.values()) l.end();
         links.clear();
         if (ear != null) ear.close();
@@ -191,6 +217,7 @@ public class Courier extends Service {
     private final class Link extends Thread {
         private final Account account;
         private final Sender sender;
+        private final Progress progress;
         private final int longest;
         private volatile boolean over;
         private boolean hurried;
@@ -201,6 +228,7 @@ public class Courier extends Service {
             super("courier-" + host);
             setDaemon(true);
             account = a;
+            progress = Courier.this.progress;
             sender = new Sender(host, Sender.PORT, a.password);
             this.longest = longest;
         }
@@ -234,7 +262,7 @@ public class Courier extends Service {
                         int length = 0;
                         for (int c; !over && (c = in.read()) >= 0; ) {
                             if (c != '\n') { length++; continue; }
-                            if (length > 0) collect();
+                            if (length > 0) collect(); else if (reader == sender) progress.report(sender);
                             length = 0;
                         }
                     } finally {
@@ -256,7 +284,8 @@ public class Courier extends Service {
         }
 
         private void collect() throws IOException, JSONException {
-            JSONArray files = new JSONObject(sender.list()).getJSONArray("files");
+            JSONObject list = new JSONObject(sender.list());
+            JSONArray files = list.getJSONArray("files");
             IOException failed = null;
             int fresh = 0;
             for (int i = 0; i < files.length() && !over; i++) {
@@ -279,6 +308,13 @@ public class Courier extends Service {
             }
             if (fresh > 0) ui.post(() -> { if (changed != null) changed.run(); });
             if (failed != null) throw failed;
+            if (list.optBoolean("progress") && !over) {
+                reader = sender;
+                SharedPreferences p = getSharedPreferences("ribbon", MODE_PRIVATE);
+                p.edit().putBoolean(Progress.WANTED, true).apply();
+                if (Progress.sync(Courier.this, p)) p.edit().putBoolean("restart_koreader", true).apply(); // at the next visit to Ribbon
+                progress.report(sender);
+            }
         }
 
         private void save(String name, long size) throws IOException {
